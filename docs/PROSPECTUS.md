@@ -1,4 +1,4 @@
-# HarvestLock — Prospectus
+# stellar-setts-HarvestLock — Prospectus
 
 *A concise, stakeholder-facing summary of where this project stands and where it's headed. For the full engineering detail, see [`../HANDOFF.md`](../HANDOFF.md), [`../ROADMAP.md`](../ROADMAP.md), and [`../docs/PRD.md`](./PRD.md) — this document exists so someone evaluating the project doesn't have to read all three first.*
 
@@ -6,7 +6,7 @@
 
 A Nigerian agricultural cooperative needs capital before harvest — to buy inputs, pay labor, get the crop in the ground. A buyer wants supply assurance — a guaranteed volume at a known price, without the risk of the cooperative side-selling to a higher bidder at harvest time. Today, closing that gap between them runs entirely on trust: an informal forward agreement with no enforcement mechanism beyond reputation and relationships.
 
-HarvestLock replaces that trust requirement with a programmable escrow contract on Stellar — not a bank, not a broker, not a custodian of anyone's funds. The buyer's deposit locks into a Soroban smart contract. It releases in tranches as the season progresses, and the final payout only happens once an independent, existing warehouse operator — not either party — confirms the grain actually arrived, at the quantity and grade both sides agreed to before planting.
+stellar-setts-HarvestLock replaces that trust requirement with a programmable escrow contract on Stellar — not a bank, not a broker, not a custodian of anyone's funds. The buyer's deposit locks into a Soroban smart contract. It releases in tranches as the season progresses, and the final payout only happens once an independent, existing warehouse operator — not either party — confirms the grain actually arrived, at the quantity and grade both sides agreed to before planting.
 
 ## Why Stellar
 
@@ -37,5 +37,5 @@ The roadmap (`../ROADMAP.md`) is organized as five phases — Validation, Testne
 ## Why this is a credible open-source project to contribute to, not just a solo build
 
 - Public, Apache-2.0 licensed, active — commits land multiple times a week, not a repo that went quiet after an initial push.
-- 13 open issues across both repos (11 on `HarvestLock`, 2 on `HarvestLock-Contracts`), each grounded in a real, verified gap (checked against the actual code before being filed, not invented to look active) — spanning "good first issue" scope (accessibility, manual QA) through substantial design questions (identity model, KYB, security review of a specific contract decision).
+- 13 open issues across both repos (11 on `stellar-setts-HarvestLock`, 2 on `HarvestLock-Contracts`), each grounded in a real, verified gap (checked against the actual code before being filed, not invented to look active) — spanning "good first issue" scope (accessibility, manual QA) through substantial design questions (identity model, KYB, security review of a specific contract decision).
 - Documentation that treats "what's not built" as seriously as "what is" — `HANDOFF.md` in each repo is the maintained source of truth, updated in the same change as the code it describes, not a stale artifact from project kickoff.

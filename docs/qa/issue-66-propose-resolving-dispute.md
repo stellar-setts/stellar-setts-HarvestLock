@@ -34,7 +34,7 @@
 1. Clicked **"Propose resolving this dispute"**.
 2. Button switched immediately to **"Proposing…"** and disabled click events.
 3. **Freighter Popup Behavior:** **No extension popup is opened.**
-   - *Why:* In HarvestLock's multi-party architecture (`resolve_dispute`, `cancel`, `reassign_buyer`), the `propose` step does not submit a transaction to the network or collect the proposer's signature upfront.
+   - *Why:* In stellar-setts-HarvestLock's multi-party architecture (`resolve_dispute`, `cancel`, `reassign_buyer`), the `propose` step does not submit a transaction to the network or collect the proposer's signature upfront.
    - Instead, `handlePropose` invokes `proposeResolveDispute(contractId, walletAddress!)`, which sends a `POST` request to `/commitments/:contractId/tx/resolve-dispute/propose`.
    - The backend API simulates `resolve_dispute`, extracts non-source authorization entry XDRs for the other two required signers (Buyer and Cooperative), and creates a pending proposal record in the database (`status: "pending"`).
    - The proposer only signs later at finalization time (#68) after all other parties have approved (#67).

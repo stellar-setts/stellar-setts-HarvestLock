@@ -2,7 +2,7 @@
 
 Use this when a testnet flow cannot fund a fresh Stellar account, especially
 when several live integration tests are run back-to-back. Friendbot is the
-public testnet funding service; it is not part of HarvestLock production
+public testnet funding service; it is not part of stellar-setts-HarvestLock production
 transaction processing.
 
 ## Symptoms
@@ -43,7 +43,7 @@ before concluding that a failure is a rate limit.
    ```
 
    Record the time and status. A non-success response is a funding-service
-   failure, not evidence that the HarvestLock contract or API is broken.
+   failure, not evidence that the stellar-setts-HarvestLock contract or API is broken.
 
 ## Recover
 

@@ -1,6 +1,6 @@
 {
     "info": {
-        "name": "HarvestLock API",
+        "name": "stellar-setts-HarvestLock API",
         "description": "Every route registered in `api/src/server.ts`, grouped by flow. See `api/postman/README.md` for how to use it and `api/README.md` for full request/response details. Postman never signs anything: build an XDR here, sign it with the party's own key (Freighter or `stellar tx sign`), then paste it into Submit.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },

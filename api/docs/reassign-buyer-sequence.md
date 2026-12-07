@@ -20,7 +20,7 @@ section for the shared design, and `../HANDOFF.md` for what's live-verified.
 sequenceDiagram
     autonumber
     actor B as Outgoing buyer (wallet)
-    participant API as HarvestLock API (Fastify)
+    participant API as stellar-setts-HarvestLock API (Fastify)
     participant DB as Postgres (pending_multisig_proposals)
     participant RPC as Stellar RPC / escrow contract
     actor C as Cooperative (wallet)

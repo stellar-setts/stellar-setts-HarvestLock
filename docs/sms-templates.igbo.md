@@ -11,12 +11,12 @@ locale without changing message shape.
 
 | Event key | Igbo template | Chars |
 | --- | --- | ---: |
-| `advance_released` | HarvestLock: Ewepụtala ego nkwado gị. Kpọtụrụ otu gị ka i nweta ya. | 67 |
-| `checkpoint_marked` | HarvestLock: Ekwenyere ebe nlele ụlọ nkwakọba. Ogbo ego ọzọ gị megheela. | 72 |
-| `delivery_confirmed` | HarvestLock: Ekwenyere nnyefe ngwaahịa {quantity}. A na-akwado nkwụghachi. | 74 |
-| `dispute_flagged` | HarvestLock: Ewelitela esemokwu. A kwụsịtụrụ omume niile ruo mgbe edozi ya. | 75 |
-| `dispute_resolved` | HarvestLock: Edoziela esemokwu ahụ. Usoro nkịtị amalitela ọzọ. | 62 |
-| `settlement_complete` | HarvestLock: Emechara nkwụghachi ụgwọ. Ezigara ego na otu gị. | 61 |
+| `advance_released` | stellar-setts-HarvestLock: Ewepụtala ego nkwado gị. Kpọtụrụ otu gị ka i nweta ya. | 67 |
+| `checkpoint_marked` | stellar-setts-HarvestLock: Ekwenyere ebe nlele ụlọ nkwakọba. Ogbo ego ọzọ gị megheela. | 72 |
+| `delivery_confirmed` | stellar-setts-HarvestLock: Ekwenyere nnyefe ngwaahịa {quantity}. A na-akwado nkwụghachi. | 74 |
+| `dispute_flagged` | stellar-setts-HarvestLock: Ewelitela esemokwu. A kwụsịtụrụ omume niile ruo mgbe edozi ya. | 75 |
+| `dispute_resolved` | stellar-setts-HarvestLock: Edoziela esemokwu ahụ. Usoro nkịtị amalitela ọzọ. | 62 |
+| `settlement_complete` | stellar-setts-HarvestLock: Emechara nkwụghachi ụgwọ. Ezigara ego na otu gị. | 61 |
 
 ### Placeholders
 

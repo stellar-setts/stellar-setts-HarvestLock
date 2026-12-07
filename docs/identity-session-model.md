@@ -12,7 +12,7 @@ document is the day-to-day-auth half.
 ## 1. The decision
 
 **Phone number is a verification factor, not the signing key and not the
-identity root.** HarvestLock does **not** custody a cooperative keypair and
+identity root.** stellar-setts-HarvestLock does **not** custody a cooperative keypair and
 bind it to an OTP. The cooperative's identity is its **entity**, whose
 on-chain anchor is the address in the escrow commitment (a `G...` account
 today, a `C...` smart wallet after issue #3). Authentication proves control

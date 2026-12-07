@@ -1,4 +1,4 @@
-# Handoff — HarvestLock (project-wide)
+# Handoff — stellar-setts-HarvestLock (project-wide)
 
 **Read this before anything else if you're new here** — human or AI agent. It exists so anyone can pick up exactly where this stopped, without re-deriving decisions someone already made. Update it whenever you finish a work session — a stale HANDOFF.md actively misleads the next person, which is worse than no HANDOFF.md at all.
 

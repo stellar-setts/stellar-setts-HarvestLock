@@ -1,6 +1,6 @@
 # First PR walkthrough
 
-This guide is for someone new to HarvestLock and Soroban. You do not need to understand Soroban to contribute to the buyer app, cooperative PWA, warehouse app, site, or API. The Soroban contract is maintained in the separate [`HarvestLock-Contracts`](https://github.com/Agrisettle/HarvestLock-Contracts) repository; contract source changes belong there, not in this repository.
+This guide is for someone new to stellar-setts-HarvestLock and Soroban. You do not need to understand Soroban to contribute to the buyer app, cooperative PWA, warehouse app, site, or API. The Soroban contract is maintained in the separate [`HarvestLock-Contracts`](https://github.com/Agrisettle/HarvestLock-Contracts) repository; contract source changes belong there, not in this repository.
 
 ## 1. Pick one small, scoped change
 
@@ -42,12 +42,12 @@ Run the checks for the component you changed. The workflows under `.github/workf
 
 ## 4. Create a fork and issue branch
 
-Fork `Agrisettle/HarvestLock` on GitHub, then clone your fork and add the project repository as `upstream`:
+Fork `stellar-setts/stellar-setts-HarvestLock` on GitHub, then clone your fork and add the project repository as `upstream`:
 
 ```sh
-git clone https://github.com/YOUR_GITHUB_USERNAME/HarvestLock.git
-cd HarvestLock
-git remote add upstream https://github.com/Agrisettle/HarvestLock.git
+git clone https://github.com/YOUR_GITHUB_USERNAME/stellar-setts-HarvestLock.git
+cd stellar-setts-HarvestLock
+git remote add upstream https://github.com/Agrisettle/stellar-setts-HarvestLock.git
 git fetch upstream
 git switch -c fix/issue-123 upstream/main
 ```
@@ -64,4 +64,4 @@ git commit -m "docs: explain the buyer-app test setup"
 git push -u origin fix/issue-123
 ```
 
-On GitHub, open a PR from your fork's branch to `Agrisettle/HarvestLock`'s `main` branch. Describe the change, list the checks you ran, and link the issue with `Closes #123` when the PR resolves it. The repository's CI and assignment check run on the PR; a PR title should use a type accepted by `.github/workflows/validate-pr-title.yml`.
+On GitHub, open a PR from your fork's branch to `stellar-setts/stellar-setts-HarvestLock`'s `main` branch. Describe the change, list the checks you ran, and link the issue with `Closes #123` when the PR resolves it. The repository's CI and assignment check run on the PR; a PR title should use a type accepted by `.github/workflows/validate-pr-title.yml`.

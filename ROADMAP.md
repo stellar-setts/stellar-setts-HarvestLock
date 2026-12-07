@@ -1,4 +1,4 @@
-# HarvestLock — Execution Roadmap
+# stellar-setts-HarvestLock — Execution Roadmap
 
 This is the operational companion to PRD §10 (phase-level roadmap) and §17
 (implementation stack and build order). Where those sections say *what* and
@@ -26,7 +26,7 @@ Phase 0 Week 1 can start clean.
       this — it has to go through the web signup flow (plan selection).
       Go to `github.com/organizations/new`, choose the **Free** plan, name it
       `agrisettle` (confirmed available as of this writing). The product
-      itself stays named HarvestLock — the org is the broader umbrella
+      itself stays named stellar-setts-HarvestLock — the org is the broader umbrella
       (PRD Phase 3/4 already plans lending and insurance work beyond this
       one product). Takes about 2 minutes.
 - [ ] Once the org exists, create the repo under it and push this scaffold —
@@ -434,11 +434,11 @@ the unmet need by this point rather than trust and settlement.
 ## Once the org exists
 
 ```bash
-cd /path/to/HarvestLock
+cd /path/stellar-setts/stellar-setts-HarvestLock
 git init
 git add -A
 git commit -m "chore: scaffold repo, seed roadmap and PRD pointer"
-gh repo create Agrisettle/HarvestLock --public --source=. --remote=origin --push
+gh repo create stellar-setts/stellar-setts-HarvestLock --public --source=. --remote=origin --push
 ```
 
 Replace `--public` with `--private` if you'd rather the repo not be visible

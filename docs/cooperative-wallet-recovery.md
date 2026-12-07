@@ -92,7 +92,7 @@ can initialise the account and install their own keys.
 - **Lead key**: a WebAuthn/P-256 passkey registered on the lead's device.
   Accepted alone for ordinary calls (`claim_advance_*`, `set_allocation`,
   staged-proposal signing, and any future cooperative write). No seed phrase
-  is displayed, exported or stored by HarvestLock.
+  is displayed, exported or stored by stellar-setts-HarvestLock.
 - **Recovery set**: co-signer, warehouse operator, one further officer. Any
   two of the three may call `rotate_lead(new_key)`; the current key is revoked
   in the same atomic state change, and the old key can never sign again.
@@ -109,7 +109,7 @@ can initialise the account and install their own keys.
   spike finds a real gap.
 - **Institutional signer**: the warehouse operator's key may be held as an
   organisational secret rather than a personal passkey; that is their
-  choice to make during onboarding, not HarvestLock's to decide for them.
+  choice to make during onboarding, not stellar-setts-HarvestLock's to decide for them.
 
 Do not add spending limits, time locks or a fourth recovery member in v1.
 Those are real features, not free ones: each adds policy surface to audit.
@@ -153,7 +153,7 @@ This cannot ship alone:
 SDP's embedded-wallet flow also provisions Soroban smart-wallet contracts for
 phone-number recipients (`docs/sdp-spike.md:96-143`). That is evidence the
 address family is real and usable on testnet, but SDP's wallet contract is a
-fixed, upstream artifact with its own passkey registration flow; HarvestLock
+fixed, upstream artifact with its own passkey registration flow; stellar-setts-HarvestLock
 must not assume it supports a custom 2-of-3 recovery policy or fork it
 (PRD §17.1). Reuse it only if its published interface actually supports the
 policy; otherwise the cooperative wallet is a separate contract from the

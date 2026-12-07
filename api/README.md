@@ -1,51 +1,44 @@
 # api
-
-HarvestLock API (TypeScript/Node, Fastify). Talks to the deployed Soroban
+stellar-setts-HarvestLock API (TypeScript/Node, Fastify). Talks to the deployed Soroban
 escrow contract via `@stellar/stellar-sdk`, mirrors on-chain state into
 Postgres for fast/listable reads, and will eventually own the allocation
 ledger's off-chain identity map, voucher issuance/redemption tracking, and
 warehouse receipt attestation intake, plus SDP integration (deployed, not
 forked — PRD §17.1). None of that last group is built yet — see `HANDOFF.md`
 for what's real today versus still ahead.
-
 Every contract `Status` and `Error` variant a caller can see — a `status`
 field's value, or an `Error(Contract, #N)` rejection — is decoded into
 plain English in [`../docs/contract-glossary.md`](../docs/contract-glossary.md).
 Rejected calls also return the numeric `code` and that glossary `name` as
 structured fields (see “Contract rejections” below), so a frontend can
 branch on the code instead of parsing a diagnostic string.
-
 ## Architecture: the API never holds a party's private key
-
 Every write (`lock`, `claim_advance_1`, `settle`, ...) is split into two
 calls:
-
 1. `POST /commitments/:contractId/tx/:method` — the API builds and
-   simulates the transaction, returns unsigned XDR.
+simulates the transaction, returns unsigned XDR.
 2. The caller's own wallet signs it — buyer, cooperative, or warehouse
-   operator, whichever `require_auth()` the contract method actually
-   needs (see `HarvestLock-Contracts/contracts/escrow/src/lib.rs`).
+operator, whichever `require_auth` the contract method actually
+needs (see `HarvestLock-Contracts/contracts/escrow/src/lib.rs`).
 3. `POST /transactions/submit` — the API submits the signed envelope,
-   polls until it lands, and (optionally, via `refreshContractId`)
-   refreshes the Postgres cache from a fresh chain read.
-
+polls until it lands, and (optionally, via `refreshContractId`)
+refreshes the Postgres cache from a fresh chain read.
 The only private key the API itself holds is `DEPLOYER_SECRET_KEY`, used
 solely to pay the network fee for deploying a fresh contract instance per
 commitment (`POST /commitments/deploy`) — it is not a party to any
 commitment and never signs a lifecycle action. This mirrors PRD §4.6's
 rule against surfacing seed phrases to cooperative users, generalized to
 every party.
-
 **Two exceptions to the two-step flow above: `cancel` and `reassign_buyer`.**
 Both need more than one party's auth on the same call — `cancel` needs
 the buyer's and the cooperative's (contracts `HANDOFF.md`, PRD §7);
 `reassign_buyer` needs the outgoing buyer's, the cooperative's, *and* the
 incoming buyer's (PRD §4.8, plus one signer the PRD line alone wouldn't
-require — see the contract's doc comment for why). A single `sign()`
+require — see the contract's doc comment for why). A single `sign`
 from each party's wallet on the XDR this API returns is **not** enough
 for either; naively signing the envelope multiple times fails on
 submission (`tx_bad_auth_extra`). Each non-source party has to authorize
-their own `SorobanAuthorizationEntry` specifically (`authorizeEntry()` in
+their own `SorobanAuthorizationEntry` specifically (`authorizeEntry` in
 `@stellar/stellar-sdk`, or a wallet's equivalent — Freighter and others
 expose this for exactly this case), not just sign the envelope.
 `test/helpers.ts`'s `submitMultiPartyCall` is a worked, live-tested
@@ -53,9 +46,7 @@ example of the correct mechanism for both — sufficient when one script
 (a test) holds both keys, but not when the parties are on genuinely
 separate devices. **Both `cancel` and `reassign_buyer` now have a real
 staged multi-party UX for that case** — see the next section.
-
 ### Staged multi-party signing — propose / sign / finalize
-
 One party proposes; every *other* required party signs their own auth
 entry from their own wallet, on their own device, in a separate request,
 at a separate time — no script or process ever holds more than one key.
@@ -66,7 +57,6 @@ entries) with the same table and the same sign/finalize logic — neither
 `src/stellar/multiParty.ts`'s propose/finalize functions nor the sign
 route care how many pending entries a proposal has, they just iterate
 the array.
-
 A Mermaid sequence diagram of the full three-party `reassign_buyer` walk
 (propose → each other party signs → finalize → submit), with per-step
 file/line references and the enforced edge cases, is in
@@ -75,46 +65,44 @@ The two-party `cancel` walk is in
 [`docs/cancel-sequence.md`](./docs/cancel-sequence.md), and the
 `flag_dispute` → `resolve_dispute` / `expire_dispute_window` flow is in
 [`docs/dispute-sequence.md`](./docs/dispute-sequence.md).
-
 1. **Propose** — `POST /commitments/:contractId/tx/cancel/propose { proposerPublicKey }`
-   or `POST /commitments/:contractId/tx/reassign-buyer/propose { proposerPublicKey, newBuyer }`.
-   Simulates the call sourced from the proposer, sets a ~24-hour
-   `signatureExpirationLedger` on each non-source auth entry (simulation
-   doesn't set one sensibly on its own — see `src/stellar/multiParty.ts`'s
-   doc comment for why that has to happen server-side, before any entry's
-   XDR ever reaches a wallet), and stages it in Postgres. Idempotent:
-   proposing again while one's already active *for that method* on that
-   contract returns the existing one, not a duplicate — `cancel` and
-   `reassign_buyer` proposals don't block each other, only proposals of
-   the *same* method do. Who's allowed to propose differs by method and
-   is checked server-side (403 otherwise): `cancel` accepts the buyer or
-   the cooperative; `reassign_buyer` accepts only the *current* buyer
-   specifically — reassignment is fundamentally their own decision to
-   initiate (PRD §4.8: "with cooperative consent," not
-   cooperative-initiated), not something the cooperative or the incoming
-   buyer can kick off on someone else's behalf.
+or `POST /commitments/:contractId/tx/reassign-buyer/propose { proposerPublicKey, newBuyer }`.
+Simulates the call sourced from the proposer, sets a ~24-hour
+`signatureExpirationLedger` on each non-source auth entry (simulation
+doesn't set one sensibly on its own — see `src/stellar/multiParty.ts`'s
+doc comment for why that has to happen server-side, before any entry's
+XDR ever reaches a wallet), and stages it in Postgres. Idempotent:
+proposing again while one's already active *for that method* on that
+contract returns the existing one, not a duplicate — `cancel` and
+`reassign_buyer` proposals don't block each other, only proposals of
+the *same* method do. Who's allowed to propose differs by method and
+is checked server-side (403 otherwise): `cancel` accepts the buyer or
+the cooperative; `reassign_buyer` accepts only the *current* buyer
+specifically — reassignment is fundamentally their own decision to
+initiate (PRD §4.8: "with cooperative consent," not
+cooperative-initiated), not something the cooperative or the incoming
+buyer can kick off on someone else's behalf.
 2. **Sign** — each other party's wallet signs their own returned entry
-   XDR directly, Freighter's `signAuthEntry(entryXdr)`, **not**
-   `signTransaction` (this is one auth entry, not a whole transaction) —
-   and `POST /commitments/:contractId/tx/propose/:proposalId/sign { signerPublicKey, signedEntryXdr }`
-   sends it back. This route is fully method-agnostic (a `proposalId` is
-   already a globally unique key, so it doesn't need a method in the
-   URL). Once every pending entry across every required party is signed,
-   the API rebuilds the final transaction (reusing the original
-   simulation's resource footprint, same reasoning `submitMultiPartyCall`
-   documents for why re-simulating would mint fresh, unsigned nonces and
-   undo the signing already done) and the proposal flips to `ready`.
+XDR directly, Freighter's `signAuthEntry(entryXdr)`, **not**
+`signTransaction` (this is one auth entry, not a whole transaction) —
+and `POST /commitments/:contractId/tx/propose/:proposalId/sign { signerPublicKey, signedEntryXdr }`
+sends it back. This route is fully method-agnostic (a `proposalId` is
+already a globally unique key, so it doesn't need a method in the
+URL). Once every pending entry across every required party is signed,
+the API rebuilds the final transaction (reusing the original
+simulation's resource footprint, same reasoning `submitMultiPartyCall`
+documents for why re-simulating would mint fresh, unsigned nonces and
+undo the signing already done) and the proposal flips to `ready`.
 3. **Finalize** — the proposer signs the `ready_xdr` classically — an
-   ordinary signature, no different from any other write in this API —
-   and submits it through the **existing** `POST /transactions/submit`,
-   passing `completeProposalId` so the proposal gets marked finished
-   rather than lingering as "ready" for a future viewer to trip over.
+ordinary signature, no different from any other write in this API —
+and submits it through the **existing** `POST /transactions/submit`,
+passing `completeProposalId` so the proposal gets marked finished
+rather than lingering as "ready" for a future viewer to trip over.
 4. **Read** — `GET /commitments/:contractId/tx/cancel/propose` or
-   `GET /commitments/:contractId/tx/reassign-buyer/propose` is what a
-   viewer's UI polls to render the right state: no active proposal, "X
-   wants to [cancel this / reassign this to Y], approve?", "waiting on
-   the other party," or "ready to finalize."
-
+`GET /commitments/:contractId/tx/reassign-buyer/propose` is what a
+viewer's UI polls to render the right state: no active proposal, "X
+wants to [cancel this / reassign this to Y], approve?", "waiting on
+the other party," or "ready to finalize."
 Verified live end to end (`test/stellar.test.ts`), through the real HTTP
 layer (`app.inject`, not the SDK functions called directly), for both:
 `cancel` with two genuinely different signers (propose, an unrelated
@@ -126,7 +114,6 @@ propose → cooperative signs → incoming buyer signs → finalize → submit
 walk, confirmed the buyer field genuinely changed on a fresh chain read,
 not just that submission returned success). Both confirm the proposal no
 longer shows as active once completed.
-
 **Two-phase funding, and the default/forfeiture paths built on top of it**
 (contracts `HANDOFF.md` has the full detail): `initialize` now also takes
 `remainderWindowSecs` and `deliveryWindowSecs`, both validated with their
@@ -139,7 +126,6 @@ address, not just the two parties to the commitment; `reclaim_on_nondelivery`
 (seller non-delivery — returns escrow to the buyer) is buyer-gated. Both
 are plain no-arg calls through the generic route above, same as `lock` —
 neither needed the multi-party signing path.
-
 **Off-chain reputation/strikes** (`src/reputation.ts`, `src/db/reputation.ts`):
 the contract only ever emits a clean terminal status
 (`Status::Defaulted`/`Status::Forfeited`) — it has no visibility into a
@@ -154,17 +140,13 @@ default/forfeiture nobody ever calls `GET` or
 someone does. `initialize` now rejects (403) if the intended buyer or
 cooperative is barred, via `requireNotBarred` — the enforcement half of
 the system. `GET /parties/:address/standing` exposes the read side.
-
 ## Endpoints, as of this writing
-
 The OpenAPI 3.1 description is in [`openapi.yaml`](./openapi.yaml). It is
 checked against the route registrations in `src/server.ts`; update it in
 the same change whenever an endpoint or request/response shape changes.
-
 A Postman/Insomnia collection with a request for every route lives in
 [`postman/`](./postman/README.md); `test/postmanCollection.test.ts` fails if it
 drifts from `src/server.ts`.
-
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/health` | Liveness check. |
@@ -197,9 +179,7 @@ drifts from `src/server.ts`.
 | POST | `/kyb/challenge` | `{account, anchorDomain}` → the trusted anchor's SEP-10 challenge, validated by this API before it is returned, for the buyer's wallet to sign. Rate limited. |
 | POST | `/kyb/verify` | `{account, anchorDomain, transaction}` (the signed challenge) → exchanges it with the anchor, reads SEP-12 `GET /customer`, records the status. Rate limited. |
 | GET | `/kyb/buyers/:address` | `{verified, current, latest}`: the verification in force (if any) and the most recent check of any outcome. |
-
 ### Shortfall/grade adjustment (PRD §7)
-
 `initialize` now also takes `contractedQuantity` (a plain number — kg,
 or whatever unit the parties agree on off-chain) and `gradePriceBps`
 (a pre-agreed grade -> price-multiplier table, in basis points of the
@@ -208,7 +188,6 @@ from `lib.rs`'s own validation (positive quantity, non-empty schedule,
 every entry <= 10_000) — no extra API-level narrowing the way the
 three window values get, since there's no business judgment call on
 top of what the contract itself already enforces.
-
 `confirm-delivery` takes `deliveredQuantity`/`gradeIndex`; the contract
 computes `settlement_bps` (the combined quantity x grade multiplier)
 and `settle` pays the cooperative only what's still owed against it —
@@ -216,9 +195,7 @@ already-claimed advances are never clawed back, and the buyer gets
 back whatever of the funded remainder isn't owed as a shortfall
 refund. See `HarvestLock-Contracts/HANDOFF.md`'s Deployment 6 entry for
 the exact math, live-verified on testnet.
-
 ### Allocation ledger (PRD §4.8/§16.1)
-
 The contract only ever sees a per-member **salted hash** plus a share —
 never a phone number. This API is the only place a phone number and the
 salt that hashed it ever meet, in `db/allocationMembers.ts`
@@ -227,7 +204,6 @@ member**, not just per contract — stronger than the compliance-load-
 bearing salt-scheme requirement (`TASKS.md`) asked for, since even two
 members appearing in two different contracts (or twice in the same one)
 never share a salt.
-
 The write flow is staged, same shape as the multi-party propose/sign/
 finalize mechanism but simpler (single-signer, no other party needs to
 sign anything): `POST .../tx/set-allocation` computes each member's
@@ -239,7 +215,6 @@ on-chain call is confirmed. This is deliberate: persisting at build
 time would leave an orphaned off-chain row (with a real phone number in
 it) referencing a hash that was never actually put on-chain, if the
 caller built the transaction but never signed or submitted it.
-
 `GET .../allocation` reads the ledger live from chain — hashes and
 shares only, never a phone number (this API doesn't expose phone
 numbers over any read endpoint at all; write-only by design, since
@@ -250,15 +225,12 @@ share and the hash itself intact. After erasure the on-chain entry is
 permanently unlinkable to a real person — the salt is gone, and
 brute-forcing a random salt is infeasible regardless of how small the
 phone-number keyspace is.
-
 Record-only in v1, not a `settle` behavior change — PRD §4.9 already
 states the v1 default explicitly ("payment settles to the cooperative
 wallet, each member's entitlement is on chain and readable"); pro-rated
 on-chain payout across members is a real, separate piece of future
 work, not something this ledger silently promises.
-
 ### Oracle staleness bound and FX settlement (PRD §16.3, §4.2 option (b))
-
 `initialize`'s optional `oracleConfig` (`{ oracleContract, priceAsset,
 maxAgeSecs, denominatedAmount }`) tells the contract which
 [Reflector](https://reflector.network) SEP-40 oracle instance and asset
@@ -268,7 +240,6 @@ units, same convention as `totalAmount`) to convert into the settlement
 token. Omit it, or pass `null`, for a plain deal that needs no
 conversion — this is genuinely optional per commitment, not every deal
 is NGN-denominated.
-
 The 13th `initialize` argument is `Option<OracleConfig>` on the
 contract side, a Soroban struct — same reason `set_allocation`'s struct
 argument needed hand-built `ScVal` encoding rather than trusting
@@ -279,7 +250,6 @@ Symbol order (`denominated_amount`, `max_age_secs`, `oracle_contract`,
 host rejects an out-of-order `ScVal::Map` as malformed. Verified
 against the real deployed Deployment 9 contract via
 `simulateTransaction` before ever wiring it into this route.
-
 `GET .../oracle-config` reads back whatever was set (or `null`).
 `GET .../oracle-rate` makes a genuine cross-contract call to the
 configured oracle on every single request — it is never cached, since
@@ -289,7 +259,6 @@ oracle, an asset the oracle doesn't quote, or a quote older than
 `maxAgeSecs` surfaces as a 409 with the contract's own code/name (or a
 404 if the commitment's contract was never initialized), not a
 quietly-wrong number and not an opaque 500.
-
 **`settle`'s payout math genuinely consumes this now.** PRD §4.2 names
 three different options for who bears FX risk between lock-in and
 settlement; option (b) — buyer tops up or is refunded at settlement —
@@ -304,11 +273,9 @@ with zero API changes. See `HarvestLock-Contracts/HANDOFF.md`'s
 Deployment 9 for the contract-level detail and a genuine live cross-rate
 top-up. Also worth knowing: Reflector's real testnet fiat-rate oracle
 doesn't quote NGN at all as of this writing (confirmed via its own
-`assets()` call, not assumed) — GBP is what this API's own live tests
+`assets` call, not assumed) — GBP is what this API's own live tests
 use to prove the mechanism, not the production symbol.
-
 ### Dispute flagging (PRD's must-have "dispute flagging with defined escalation")
-
 `POST .../tx/flag-dispute { flagger, sourcePublicKey }` lets any one of
 the commitment's buyer, cooperative, or warehouse operator freeze it —
 `flagger` must be one of those three (enforced on-chain; the contract's
@@ -317,7 +284,6 @@ address is well-formed). Once flagged, the contract's `status` is
 `Disputed`, which blocks every other lifecycle call by construction —
 see `HarvestLock-Contracts`' module doc for why no extra gating was
 needed anywhere else for that.
-
 Getting out of `Disputed` needs **all three** parties' auth, same shape
 as `cancel`/`reassign_buyer`: `resolve_dispute` is in the generic
 no-arg method set (sign the same envelope three times) and also has
@@ -329,20 +295,17 @@ current-buyer-only rule. If the three parties can't agree,
 restores the same pre-dispute status once the contract's own deadline
 passes, so the freeze can't become permanent from one party simply
 refusing to consent.
-
 **This still isn't arbitration.** Nothing here decides who was right
 about anything — consistent with the PRD's own explicit framing that
 grade/quantity disputes are the warehouse operator's own appeals
-process, not a HarvestLock dispute. What this buys is only that a
+process, not a stellar-setts-HarvestLock dispute. What this buys is only that a
 contested situation can pause the state machine instead of letting some
 other deadline-triggered function (`settle`, `expire_remainder_window`,
 ...) run to a conclusion while it's being sorted out off-chain. See
 `HarvestLock-Contracts/HANDOFF.md`'s Deployment 10 for the contract-level
 detail, including a documented, deliberate limitation: freezing `status`
 doesn't pause any other deadline already ticking on the commitment.
-
 ### Member SMS notifications (PRD §6/§13, issue #7)
-
 Farmers are SMS-only (no app), so allocated members are texted when
 their commitment reaches a point that matters to them, using the
 reviewed copy in `../docs/sms-templates.md` (English, Yoruba, Hausa,
@@ -350,67 +313,61 @@ Igbo, selected by `SMS_LOCALE`). The six events: `advance_released`
 (once per tranche), `checkpoint_marked`, `delivery_confirmed`,
 `dispute_flagged` / `dispute_resolved` (numbered, since a commitment can
 be disputed more than once), and `settlement_complete`.
-
 - **Same shape as reputation.** It is observation-triggered from the
-  same two places (`GET /commitments/:id`, and submit's
-  `refreshContractId`), through one shared `observeCommitment` helper.
-  It has the same staleness caveat as the cache. Exactly-once comes from
-  `sms_events`' UNIQUE constraint, never from `previousStatus`
-  (migration `008_sms_notifications.sql`, `src/notifications.ts`).
+same two places (`GET /commitments/:id`, and submit's
+`refreshContractId`), through one shared `observeCommitment` helper.
+It has the same staleness caveat as the cache. Exactly-once comes from
+`sms_events`' UNIQUE constraint, never from `previousStatus`
+(migration `008_sms_notifications.sql`, `src/notifications.ts`).
 - **No backfill spam.** The first time the API ever sees a contract
-  that is already past `Draft`, the events it implies are recorded as
-  `suppressed` and not sent.
+that is already past `Draft`, the events it implies are recorded as
+`suppressed` and not sent.
 - **Recipients and erasure.** Every allocated member whose phone number
-  is still on file. The outbox stores no phone numbers: each message
-  points at its `allocation_members` row and the number is read only at
-  send time. An NDPA erasure therefore also cancels any unsent message,
-  which is recorded as `skipped`. Numbers are normalized to Nigerian
-  international format, and unusable ones are skipped with a reason,
-  never guessed. Texting the cooperative lead is out of scope until #5
-  gives the API a cooperative-to-phone binding.
+is still on file. The outbox stores no phone numbers: each message
+points at its `allocation_members` row and the number is read only at
+send time. An NDPA erasure therefore also cancels any unsent message,
+which is recorded as `skipped`. Numbers are normalized to Nigerian
+international format, and unusable ones are skipped with a reason,
+never guessed. Texting the cooperative lead is out of scope until #5
+gives the API a cooperative-to-phone binding.
 - **Delivery.** Recording is awaited. Sending is started but not
-  awaited, so a slow gateway never slows a read or turns a successful
-  submission into an error. Messages are claimed before any network call
-  (two runs never send the same one). `sent` is terminal. Failures retry
-  on later observations, up to 5 attempts, then become `failed`.
+awaited, so a slow gateway never slows a read or turns a successful
+submission into an error. Messages are claimed before any network call
+(two runs never send the same one). `sent` is terminal. Failures retry
+on later observations, up to 5 attempts, then become `failed`.
 - **Gateway.** `SMS_PROVIDER=log` (the default) sends nothing and logs
-  each message with the number redacted to its last four digits.
-  `SMS_PROVIDER=termii` sends for real (PRD §17 names Termii for its
-  handling of Nigeria's DND registry, so `TERMII_CHANNEL` defaults to
-  `dnd`). It needs `TERMII_API_KEY` and `TERMII_SENDER_ID`, and the API refuses to boot without them rather
-  than silently falling back to logging. **Not yet verified against a
-  live Termii key:** check delivery on MTN/Airtel/Glo/9mobile, `dnd`
-  channel approval for the sender ID, and UCS-2 billing of the accented
-  copy before first real use (see `src/sms/provider.ts`).
-
+each message with the number redacted to its last four digits.
+`SMS_PROVIDER=termii` sends for real (PRD §17 names Termii for its
+handling of Nigeria's DND registry, so `TERMII_CHANNEL` defaults to
+`dnd`). It needs `TERMII_API_KEY` and `TERMII_SENDER_ID`, and the API refuses to boot without them rather
+than silently falling back to logging. **Not yet verified against a
+live Termii key:** check delivery on MTN/Airtel/Glo/9mobile, `dnd`
+channel approval for the sender ID, and UCS-2 billing of the accented
+copy before first real use (see `src/sms/provider.ts`).
 ### Buyer KYB via anchor verification (PRD §4.5, issue #11)
-
-HarvestLock runs no KYB of its own. The PRD requires buyers to have
+stellar-setts-HarvestLock runs no KYB of its own. The PRD requires buyers to have
 "existing anchor SEP-12 verification", so the proof is a **trusted,
 licensed anchor's own SEP-12 record** for the buyer's Stellar account,
 read by this API directly. Getting it uses the same "build unsigned →
 party's wallet signs → API submits" shape as every write here, applied
 to SEP-10:
-
 1. `POST /kyb/challenge`: the API fetches the anchor's SEP-10 challenge
-   and validates it (anchor `SIGNING_KEY` signature, home domain,
-   web-auth domain, and sequence 0, so it can never be submitted) before
-   returning it. A buyer is never asked to sign anything else.
+and validates it (anchor `SIGNING_KEY` signature, home domain,
+web-auth domain, and sequence 0, so it can never be submitted) before
+returning it. A buyer is never asked to sign anything else.
 2. The buyer signs it in their own wallet (`buyer-app`'s "Business
-   verification" step).
+verification" step).
 3. `POST /kyb/verify`: the API exchanges the signed challenge for the
-   anchor's JWT itself, immediately calls SEP-12 `GET /customer` with
-   it, records the status in `buyer_verifications` (migration
-   `009_buyer_verifications.sql`, append-only), and discards the token.
-   The API never accepts a token from a client, which is why it does
-   not need the anchor's JWT signing secret to trust the result.
-
+anchor's JWT itself, immediately calls SEP-12 `GET /customer` with
+it, records the status in `buyer_verifications` (migration
+`009_buyer_verifications.sql`, append-only), and discards the token.
+The API never accepts a token from a client, which is why it does
+not need the anchor's JWT signing secret to trust the result.
 `ACCEPTED` counts for `KYB_VALIDITY_DAYS` (default 182, the PRD's "buyers
 every six months"). Only anchors still in `KYB_TRUSTED_ANCHORS` count, so
 de-listing an anchor stops its past verdicts counting without rewriting
 history. The allowlist is checked before any outbound request, so these
 routes cannot be used to fetch arbitrary hosts.
-
 **Enforcement is off by default** (`KYB_ENFORCEMENT=off`): verification
 is available and recorded but never required, so testnet and dev work
 keep running with a bare wallet. With `KYB_ENFORCEMENT=enforce`, an
@@ -419,21 +376,16 @@ unverified `newBuyer` on both `tx/reassign-buyer` routes (PRD §4.8: the
 position transfers only "to another KYB-verified buyer"). The API
 refuses to boot with `enforce` and no trusted anchor. For testnet,
 `testanchor.stellar.org` (SDF's reference anchor) implements SEP-1/10/12.
-
 ## CORS
-
 The API does not reflect arbitrary browser `Origin` headers. Set
 `CORS_ORIGINS` to a comma-separated list of exact origins (scheme, host,
 and optional port; no paths or wildcards) when the frontend deployment
 domains are known. Until then, cross-origin browser access is disabled;
 same-origin requests and non-browser clients are unaffected. Local Vite
 development can opt in with an origin such as `http://localhost:5173`.
-
 CORS only controls whether browsers expose responses to scripts. It is not
 authentication or a substitute for the contract's signature checks.
-
 ## Rate limiting — and what a 429 actually looks like (for frontends/backoff)
-
 Every route is rate-limited globally, per client IP: **100 requests per
 rolling minute** (`@fastify/rate-limit`, registered in `src/server.ts`;
 skipped under `NODE_ENV=test` so test suites' rapid-fire requests don't
@@ -441,7 +393,6 @@ trip it). This section documents the *observed* wire behavior — verified
 by running the server and bursting past the limit with `curl`, not read
 off the plugin's docs — because three frontends poll this API and need to
 back off correctly instead of hammering it.
-
 The 100/minute value is an explicit initial budget for the current
 transaction flow. A single-signer transaction normally spends two API
 requests: build the unsigned XDR, then submit the wallet-signed XDR;
@@ -455,9 +406,7 @@ users behind the same NAT) share this budget. This is a starting abuse
 control setting, not a measured production capacity claim; review it
 against pilot traffic before launch, and use a shared limiter store if
 multiple API instances need a coordinated per-IP limit.
-
 **Yes, a 429 carries `Retry-After`.** A request past the limit gets:
-
 ```
 HTTP/1.1 429 Too Many Requests
 x-ratelimit-limit: 100
@@ -465,38 +414,34 @@ x-ratelimit-remaining: 0
 x-ratelimit-reset: 60
 retry-after: 60
 content-type: application/json; charset=utf-8
-
 {"statusCode":429,"error":"Too Many Requests","message":"Rate limit exceeded, retry in 1 minute"}
 ```
-
 What a client should key off:
-
 - **`retry-after`** — whole **seconds remaining in the current window**,
-  recomputed per response and observed counting down in real time (e.g.
-  8, then 3 five seconds later). It is not a fixed constant and not a
-  "cooldown from now" — it's time until this client's window resets, so
-  sleep that long and then retry. Once the window expires, the very next
-  request succeeds with a fresh budget (observed: 200 with
-  `x-ratelimit-remaining: 99` immediately after expiry).
+recomputed per response and observed counting down in real time (e.g.
+8, then 3 five seconds later). It is not a fixed constant and not a
+"cooldown from now" — it's time until this client's window resets, so
+sleep that long and then retry. Once the window expires, the very next
+request succeeds with a fresh budget (observed: 200 with
+`x-ratelimit-remaining: 99` immediately after expiry).
 - **`x-ratelimit-remaining` / `x-ratelimit-reset`** — also present on
-  *successful* responses (`x-ratelimit-remaining` counts down from 99),
-  so a well-behaved client can throttle proactively *before* ever
-  hitting a 429 rather than discovering the limit the hard way.
+*successful* responses (`x-ratelimit-remaining` counts down from 99),
+so a well-behaved client can throttle proactively *before* ever
+hitting a 429 rather than discovering the limit the hard way.
 - **The 429 body** is the same `{statusCode, error, message}` shape as
-  every other error in this API (see `setErrorHandler` in
-  `src/server.ts`) — no special-casing needed on the parse path.
+every other error in this API (see `setErrorHandler` in
+`src/server.ts`) — no special-casing needed on the parse path.
 - **The limit is per client IP, shared across all routes** — it is not
-  per endpoint and not per frontend. Budget for transaction requests
-  and 10-second proposal polls together; multiple frontends from the
-  same NAT'd egress IP share one budget. Don't retry a 429 immediately or on a fixed
-  short interval — wait the advertised `retry-after` (jitter optional
-  but harmless).
-
+per endpoint and not per frontend. Budget for transaction requests
+and 10-second proposal polls together; multiple frontends from the
+same NAT'd egress IP share one budget. Don't retry a 429 immediately or on a fixed
+short interval — wait the advertised `retry-after` (jitter optional
+but harmless).
 One historical footnote worth knowing, since it's why this section
 exists: the limiter registration in `src/server.ts` used **not** to be
 awaited, and `@fastify/rate-limit` attaches itself via an `onRoute`
 hook, which Fastify only fires for routes defined *after* the plugin
-body runs — an un-awaited `app.register()` defers that body until boot,
+body runs — an un-awaited `app.register` defers that body until boot,
 i.e. after every route was already defined. The practical result was
 that the limiter silently never engaged on any route: bursts well past
 100 requests produced no 429 and not a single `x-ratelimit-*` header.
@@ -504,24 +449,20 @@ Registration is now awaited (`await app.register(rateLimit, ...)`), and
 `test/server.test.ts` carries a regression test that builds an instance
 with the limiter enabled and asserts the 429 + `retry-after` behavior
 above, so this can't quietly break again.
-
 ## Contract rejections — 409 with a structured `contractError`
-
 A simulation that comes back with `HostError: Error(Contract, #N)` is an
 ordinary state-machine rejection (wrong status for that method, an advance
 already claimed, and so on), not a server fault. Instead of the opaque 500
 every bare `Error` used to get, the API returns **409 Conflict** with the
 glossary code and name as fields:
-
 ```json
 {
-  "statusCode": 409,
-  "error": "Conflict",
-  "message": "contract rejected claim_advance_1: AlreadyClaimed (Error(Contract, #8))",
-  "contractError": { "code": 8, "name": "AlreadyClaimed" }
+"statusCode": 409,
+"error": "Conflict",
+"message": "contract rejected claim_advance_1: AlreadyClaimed (Error(Contract, #8))",
+"contractError": { "code": 8, "name": "AlreadyClaimed" }
 }
 ```
-
 `code` and `name` mirror
 [`../docs/contract-glossary.md`](../docs/contract-glossary.md) codes 1–38.
 The contract only appends codes, so a newer code the API's table doesn't
@@ -531,23 +472,19 @@ should branch on `contractError.code` (or display `name`) instead of
 parsing `message`. Staged multi-party propose calls (`cancel`,
 `reassign_buyer`, `resolve_dispute`) get the same 409 shape when the
 contract rejects them.
-
 On **read** routes, asking for a contract that has no instance on the
 configured network, or one that exists but was never initialized (#2), is a
 **404 Not Found** instead — the resource genuinely isn't there:
-
 ```json
 {
-  "statusCode": 404,
-  "error": "Not Found",
-  "message": "contract C... is not initialized (NotInitialized, Error(Contract, #2))",
-  "contractError": { "code": 2, "name": "NotInitialized" }
+"statusCode": 404,
+"error": "Not Found",
+"message": "contract C... is not initialized (NotInitialized, Error(Contract, #2))",
+"contractError": { "code": 2, "name": "NotInitialized" }
 }
 ```
-
 A missing instance has no contract code, so it returns
 `"contractError": {"code": null, "name": "ContractNotFound"}`.
-
 Everything that is *not* a contract rejection — RPC unreachable, a read
 timeout, `fetch failed`, a malformed SDK response — stays a 5xx with no
 `contractError` field. A 409 or 404 is therefore always a contract/business
@@ -555,66 +492,52 @@ rule; a 5xx still means the API or its network dependency is actually in
 trouble. (A *submission* that misses its confirmation poll is different:
 the network already accepted it, so that returns 202 — see “Slow
 transactions” below.)
-
 ## Slow transactions — 202 `PENDING` and `GET /transactions/:hash`
-
 `POST /transactions/submit` sends the envelope and then polls
 `getTransaction` for up to 30 seconds. Testnet inclusion can take longer
 than that (see “Known testnet flakiness” in `HANDOFF.md`), and the
 transaction is already accepted by the network when the poll gives up.
 Telling the caller that was a failure invited them to retry an action
 that may already have happened.
-
 Instead, a slow confirmation now returns **202 Accepted**:
-
 ```json
 { "status": "PENDING", "hash": "ab12…" }
 ```
-
 The API persists the hash and the request's side-effect fields
 (`refreshContractId`, `completeProposalId`, `allocationContractId`,
 `allocationMembers`) in `pending_submissions` (migration
 `007_pending_submissions.sql`). Poll:
-
 ```sh
 curl -s "$API/transactions/$HASH" | jq
-# {"status":"PENDING","hash":"…"}      → still not included; poll again
-# {"status":"SUCCESS","hash":"…"}      → landed
-# {"status":"FAILED","hash":"…"}       → on chain, but failed
+# {"status":"PENDING","hash":"…"} → still not included; poll again
+# {"status":"SUCCESS","hash":"…"} → landed
+# {"status":"FAILED","hash":"…"} → on chain, but failed
 ```
-
 The first poll that sees `SUCCESS` atomically claims the row and applies
 the stored side effects **exactly once** — the same cache refresh,
 `markCompleted`, and allocation phone-number persistence a 200 response
 applies. Later polls answer from Postgres without re-running them.
 `FAILED` applies nothing. A hash that was never reported pending is a
 404; a malformed hash (not 64 hex characters) is a 400.
-
 This is specifically about *inclusion latency*, not acceptance: if the
 network rejects the envelope outright (`sendTransaction` returns
 `ERROR`), that still throws. And if a `PENDING` transaction later lands
 but fails, `GET` reports `FAILED`. Neither is disguised as success.
-
 ## Setup
-
 Requires Node.js 20.19+ (or 22.12+) and PostgreSQL. To run a local
 PostgreSQL 16 instance with the credentials used by `.env.example`:
-
 ```sh
 docker run --name harvestlock-postgres \
-  -e POSTGRES_PASSWORD=harvestlock \
-  -e POSTGRES_DB=harvestlock \
-  -p 5432:5432 -d postgres:16
+-e POSTGRES_PASSWORD=stellar-setts-HarvestLock \
+-e POSTGRES_DB=stellar-setts-HarvestLock \
+-p 5432:5432 -d postgres:16
 ```
-
 Wait for PostgreSQL to accept connections before running the migration:
-`docker exec harvestlock-postgres pg_isready -U postgres -d harvestlock`.
+`docker exec harvestlock-postgres pg_isready -U postgres -d stellar-setts-HarvestLock`.
 The container's default user is `postgres`, matching the example
-`DATABASE_URL`. If you already have PostgreSQL, create the `harvestlock`
+`DATABASE_URL`. If you already have PostgreSQL, create the `stellar-setts-HarvestLock`
 database and set `DATABASE_URL` in `.env` to match your local credentials.
-
 From the repository root:
-
 ```
 cd api
 npm install
@@ -622,18 +545,14 @@ cp .env.example .env
 npm run migrate
 npm run dev
 ```
-
 `DATABASE_URL` is required for the migration and normal API reads. The
 server can start without `ESCROW_WASM_HASH` and `DEPLOYER_SECRET_KEY`, but
 both are required by `POST /commitments/deploy`.
-
 `ESCROW_WASM_HASH` is the SHA-256 of the built escrow WASM — get it via
 `sha256sum` on `HarvestLock-Contracts/target/wasm32v1-none/release/harvestlock_escrow.wasm`,
 or cross-check against a deployed instance with
 `stellar contract fetch --id <CONTRACT_ID> --network testnet`.
-
 ## Curl-only cookbook (nothing but curl, plus `stellar-cli` to sign)
-
 For an integrator who doesn't have Node tooling installed. Every **read**
 here is plain `curl`. Every **write** is: `curl` builds the unsigned
 transaction → the party's own key signs it → `curl` submits it. Signing uses
@@ -648,109 +567,84 @@ comes back as `Error(Contract, #N)` is decoded in
 [`../docs/contract-glossary.md`](../docs/contract-glossary.md), and the same
 HTTP response carries `contractError: {code, name}` — see “Contract
 rejections” above.
-
 Shell variables used throughout:
-
 ```sh
-API=http://localhost:3000   # or wherever the API you're calling runs
-TOKEN=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC  # testnet native XLM (Stellar Asset Contract)
+API=http://localhost:3000 # or wherever the API you're calling runs
+TOKEN=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC # testnet native XLM (Stellar Asset Contract)
 ```
-
 `jq` is used below to pull fields out of responses; any JSON tool works — or
 just read the output by eye.
-
 ### 1. Liveness
-
 ```sh
 curl -s "$API/health"
-# {"ok":true,"checks":{"api":"ok","database":"ok"}}   (503 if the DB is down)
+# {"ok":true,"checks":{"api":"ok","database":"ok"}} (503 if the DB is down)
 ```
-
 ### 2. Three funded testnet identities
-
 ```sh
-stellar keys generate buyer        --network testnet --fund
-stellar keys generate cooperative  --network testnet --fund
-stellar keys generate warehouse    --network testnet --fund
-
+stellar keys generate buyer --network testnet --fund
+stellar keys generate cooperative --network testnet --fund
+stellar keys generate warehouse --network testnet --fund
 BUYER=$(stellar keys address buyer)
 COOPERATIVE=$(stellar keys address cooperative)
 WAREHOUSE=$(stellar keys address warehouse)
-
 # for §7
 stellar keys generate incoming-buyer --network testnet --fund
 NEW_BUYER=$(stellar keys address incoming-buyer)
 ```
-
 The `--fund` flag hits friendbot; the raw equivalent, if you already have
 G-addresses, is `curl -s "https://friendbot.stellar.org/?addr=$BUYER"`.
 Addresses must be *funded/created* accounts — an unfunded key fails
 on-chain with a storage error, not a signature error.
-
 ### 3. Deploy a fresh escrow instance
-
 One contract instance = one commitment. Deployer-paid; no party auth.
-
 ```sh
 CID=$(curl -s -X POST "$API/commitments/deploy" | jq -r .contractId)
 echo "$CID"
 ```
-
 ### 4. Initialize it (buyer signs)
-
 ```sh
 curl -s -X POST "$API/commitments/$CID/tx/initialize" \
-  -H 'content-type: application/json' \
-  -d "{
-    \"buyer\": \"$BUYER\",
-    \"cooperative\": \"$COOPERATIVE\",
-    \"warehouseOperator\": \"$WAREHOUSE\",
-    \"token\": \"$TOKEN\",
-    \"totalAmount\": \"1000000000\",
-    \"advance1Bps\": 1500,
-    \"advance2Bps\": 2000,
-    \"claimWindowSecs\": \"86400\",
-    \"remainderWindowSecs\": \"604800\",
-    \"deliveryWindowSecs\": \"10368000\",
-    \"contractedQuantity\": 1000,
-    \"gradePriceBps\": [10000],
-    \"sourcePublicKey\": \"$BUYER\"
-  }" | jq -r .xdr > /tmp/init.xdr
-
+-H 'content-type: application/json' \
+-d "{
+\"buyer\": \"$BUYER\",
+\"cooperative\": \"$COOPERATIVE\",
+\"warehouseOperator\": \"$WAREHOUSE\",
+\"token\": \"$TOKEN\",
+\"totalAmount\": \"1000000000\",
+\"advance1Bps\": 1500,
+\"advance2Bps\": 2000,
+\"claimWindowSecs\": \"86400\",
+\"remainderWindowSecs\": \"604800\",
+\"deliveryWindowSecs\": \"10368000\",
+\"contractedQuantity\": 1000,
+\"gradePriceBps\": [10000],
+\"sourcePublicKey\": \"$BUYER\"
+}" | jq -r .xdr > /tmp/init.xdr
 stellar tx sign --network testnet --sign-with-key buyer < /tmp/init.xdr > /tmp/init.signed.xdr
-
 curl -s -X POST "$API/transactions/submit" \
-  -H 'content-type: application/json' \
-  -d "{\"xdr\": \"$(cat /tmp/init.signed.xdr)\", \"refreshContractId\": \"$CID\"}"
+-H 'content-type: application/json' \
+-d "{\"xdr\": \"$(cat /tmp/init.signed.xdr)\", \"refreshContractId\": \"$CID\"}"
 # {"status":"SUCCESS","hash":"..."}
 ```
-
 Window bounds are enforced API-side before anything is built: `claimWindowSecs`
 1 h–90 d, `remainderWindowSecs` 1 h–30 d, `deliveryWindowSecs` 1 d–365 d.
 `oracleConfig` is optional — omit it for a plain deal (see the oracle
 section above).
-
 Built transactions carry a short time bound (60 s; 300 s for a finalized
 proposal), so sign and submit promptly, or rebuild the XDR.
-
 ### 5. Lock the deposit (buyer signs)
-
 `lock` is one of the no-argument lifecycle methods, so it uses the generic
 `/tx/:method` route. Only the deposit (`advance1Bps + advance2Bps`) is
 escrowed here; the remainder is funded later via `fund_remainder`.
-
 ```sh
 curl -s -X POST "$API/commitments/$CID/tx/lock" \
-  -H 'content-type: application/json' \
-  -d "{\"sourcePublicKey\": \"$BUYER\"}" | jq -r .xdr > /tmp/lock.xdr
-
+-H 'content-type: application/json' \
+-d "{\"sourcePublicKey\": \"$BUYER\"}" | jq -r .xdr > /tmp/lock.xdr
 stellar tx sign --network testnet --sign-with-key buyer < /tmp/lock.xdr > /tmp/lock.signed.xdr
-
 curl -s -X POST "$API/transactions/submit" \
-  -H 'content-type: application/json' \
-  -d "{\"xdr\": \"$(cat /tmp/lock.signed.xdr)\", \"refreshContractId\": \"$CID\"}"
+-H 'content-type: application/json' \
+-d "{\"xdr\": \"$(cat /tmp/lock.signed.xdr)\", \"refreshContractId\": \"$CID\"}"
 ```
-
 Other no-arg methods work the same way, e.g.
 `/tx/claim_advance_1` (sign with the cooperative key),
 `/tx/fund_remainder`, `/tx/settle` (permissionless). Argument-taking
@@ -759,22 +653,17 @@ methods have their own routes: `/tx/confirm-delivery`,
 `oracleConfig` on `initialize` (for FX settlement) takes
 `{oracleContract, priceAsset, maxAgeSecs, denominatedAmount}` — see §6's
 read routes and the oracle section above.
-
 ### 6. Read state (pure curl)
-
 ```sh
-curl -s "$API/commitments/$CID" | jq          # live chain read (source of truth)
-curl -s "$API/commitments?limit=10" | jq      # Postgres-cached list
+curl -s "$API/commitments/$CID" | jq # live chain read (source of truth)
+curl -s "$API/commitments?limit=10" | jq # Postgres-cached list
 curl -s "$API/commitments/$CID/allocation" | jq
 curl -s "$API/commitments/$CID/oracle-config" | jq
 curl -s "$API/parties/$BUYER/standing" | jq
 ```
-
 After a successful lock, the live read's `status` is `Locked` (glossary:
 [`../docs/contract-glossary.md`](../docs/contract-glossary.md)).
-
 ### 7. Staged multi-party calls — curl can start and finish, not sign the middle
-
 `reassign_buyer` (three parties), `cancel` (two), and `resolve_dispute`
 (three) are staged: a proposal row is created, each other party signs their
 own auth entry from their own wallet, then the proposer finalizes through
@@ -782,40 +671,32 @@ the **existing** `/transactions/submit`. curl does the propose, the polling,
 and the finalize; the one `<signed entry XDR>` placeholder has to come from
 an auth-entry-capable wallet. Full diagram:
 [`docs/reassign-buyer-sequence.md`](./docs/reassign-buyer-sequence.md).
-
 ```sh
 # Propose (only the current buyer may propose a reassignment)
 curl -s -X POST "$API/commitments/$CID/tx/reassign-buyer/propose" \
-  -H 'content-type: application/json' \
-  -d "{\"proposerPublicKey\": \"$BUYER\", \"newBuyer\": \"$NEW_BUYER\"}" > /tmp/proposal.json
-
+-H 'content-type: application/json' \
+-d "{\"proposerPublicKey\": \"$BUYER\", \"newBuyer\": \"$NEW_BUYER\"}" > /tmp/proposal.json
 PROPOSAL_ID=$(jq -r .id /tmp/proposal.json)
 jq -r '.pending_entries[] | .address + " " + .entry_xdr' /tmp/proposal.json
-
 # Poll from any viewer (poll every ~10 s while waiting)
 curl -s "$API/commitments/$CID/tx/reassign-buyer/propose" | jq
-
 # Each pending signer: wallet signs ITS OWN entry_xdr (Freighter signAuthEntry,
 # not signTransaction), then posts it back
 curl -s -X POST "$API/commitments/$CID/tx/propose/$PROPOSAL_ID/sign" \
-  -H 'content-type: application/json' \
-  -d "{\"signerPublicKey\": \"$COOPERATIVE\", \"signedEntryXdr\": \"<signed entry XDR>\"}" | jq
-
+-H 'content-type: application/json' \
+-d "{\"signerPublicKey\": \"$COOPERATIVE\", \"signedEntryXdr\": \"<signed entry XDR>\"}" | jq
 # Repeat for the incoming buyer. Once all entries are signed, status flips to
 # "ready" and ready_xdr appears:
 curl -s "$API/commitments/$CID/tx/reassign-buyer/propose" \
-  | jq -r .proposal.ready_xdr > /tmp/ready.xdr
-
+| jq -r .proposal.ready_xdr > /tmp/ready.xdr
 # The proposer signs ready_xdr classically and submits with
 # completeProposalId so the proposal stops showing as active:
 stellar tx sign --network testnet --sign-with-key buyer < /tmp/ready.xdr > /tmp/ready.signed.xdr
 curl -s -X POST "$API/transactions/submit" \
-  -H 'content-type: application/json' \
-  -d "{\"xdr\": \"$(cat /tmp/ready.signed.xdr)\", \"refreshContractId\": \"$CID\", \"completeProposalId\": \"$PROPOSAL_ID\"}"
+-H 'content-type: application/json' \
+-d "{\"xdr\": \"$(cat /tmp/ready.signed.xdr)\", \"refreshContractId\": \"$CID\", \"completeProposalId\": \"$PROPOSAL_ID\"}"
 ```
-
 ### 8. What the common failures mean
-
 | Response | Meaning |
 |---|---|
 | `202` | `POST /transactions/submit` only: the network accepted the transaction but confirmation missed the 30 s poll window. Body is `{status: "PENDING", hash}`; poll `GET /transactions/:hash`. Not a failure. |
@@ -825,13 +706,10 @@ curl -s -X POST "$API/transactions/submit" \
 | `409` | The contract rejected the action (e.g. wrong status for that method). The body carries `contractError: {code, name}`; find `N` in [`../docs/contract-glossary.md`](../docs/contract-glossary.md) — see “Contract rejections” above. |
 | `404` | A read against a contract that isn't on this network, or exists but was never initialized (#2). Also carries `contractError`. |
 | `500` | A genuine infrastructure failure — RPC unreachable, a read timeout, or an unexpected SDK error. No `contractError` field; retrying may help. |
-
 CORS is a browser concern only — curl doesn't enforce it, so a curl call
 succeeding says nothing about whether a browser frontend's origin is
 allow-listed (see the CORS section above).
-
 ## Testing
-
 `npm test` runs every suite under `test/`, all against real infrastructure
 except where noted: `stellar.test.ts`
 (**live Stellar testnet**, no mocks, same discipline as the contracts
@@ -849,7 +727,7 @@ just "works when I'm also a party"), waited out over a deliberately short
 deliberately short `deliveryWindowSecs` lapses with the cooperative never
 having acted. Two more scenarios prove the staged multi-party propose/
 sign/finalize flow end to end **through the real HTTP layer** (its own
-`buildServer()` instance, `app.inject()` — not the SDK functions called
+`buildServer` instance, `app.inject` — not the SDK functions called
 directly, the way every other live scenario in this file works): for
 `cancel` — propose, an unrelated third party rejected,
 `test/helpers.ts`'s `simulateFreighterSignAuthEntry` (a stand-in for a
@@ -873,7 +751,7 @@ staged), then erase one member through the real `DELETE
 afterward is completely unaffected — only the phone number behind that
 hash is gone. `retry.test.ts` covers the retry
 helper's own logic with deterministic fakes, no network needed;
-`server.test.ts` exercises the HTTP layer via Fastify's `.inject()`,
+`server.test.ts` exercises the HTTP layer via Fastify's `.inject`,
 covering validation paths that reject before ever reaching the
 network — including dedicated boundary tests for
 `remainderWindowSecs`/`deliveryWindowSecs` mirroring `claimWindowSecs`'s
@@ -883,7 +761,6 @@ commitment read, so that one case lives in `stellar.test.ts` instead —
 see above). This costs real (testnet) transaction submissions and
 friendbot funding calls each run — that's the point, it's the only way
 to know the SDK usage is actually correct.
-
 A fourth suite, `test/reputation.test.ts`, is **real-Postgres, not live
 testnet** — no chain calls, no mocks, hits the same local database the
 running server does. Covers the core reputation logic directly: immediate
@@ -897,7 +774,6 @@ tests each end with the same `upsertCommitment` →
 run, against a real chain read — the integration proof that
 `reputation.test.ts`'s narrower, hand-built-`Commitment` coverage
 doesn't give on its own.
-
 A fifth suite, `test/allocationMembers.test.ts`, is the same
 real-Postgres discipline applied to the allocation ledger's off-chain
 half: `stageAllocationMembers` produces a genuinely distinct salt+hash
@@ -906,7 +782,6 @@ point of salting per member, not per contract), `recordAllocationMembers`/
 `getAllocationMembers` round-trip correctly and never surface a phone
 number, and `eraseAllocationMember` is idempotent and leaves
 `share_bps`/`member_hash` untouched.
-
 `test/errors.test.ts` is a network-free suite: it parses
 captured-format Soroban diagnostics (`HostError: Error(Contract, #8)` with
 and without an appended event log) and checks every glossary code 1–38
@@ -916,7 +791,6 @@ can stay a 5xx. `server.test.ts` additionally drives a real route with the
 builder stubbed to throw a contract rejection (asserting the 409 +
 `contractError` body) and a real read through the RPC boundary (asserting
 #2 and a missing instance both become 404).
-
 `server.test.ts` also covers issue #405's slow-transaction path without
 the network: `submitSignedTransaction` is driven with fake timers past
 its 30 s deadline and must return `PENDING` rather than throw; the submit
@@ -925,7 +799,6 @@ polled twice against a stubbed SUCCESS/FAILED `getTransaction`, asserting
 the stored side effects run exactly once (and never on FAILED). That
 suite is real-Postgres, like `reputation.test.ts` and
 `allocationMembers.test.ts` — no live chain calls.
-
 Two real bugs worth knowing about, found while building the allocation
 ledger, both now fixed: `nativeToScVal`'s automatic object-to-map
 inference picks the wrong numeric type for a plain JS number
@@ -935,36 +808,34 @@ And `scValToNative` decodes a `BytesN` as a `Uint8Array`, not a Node
 `Buffer` — `Uint8Array.prototype.toString("hex")` silently ignores the
 argument and returns a comma-joined decimal list instead of throwing,
 which the live end-to-end test caught as a failed assertion, not a crash.
-
 ## What's not built yet
-
 - The voucher/SDP pieces mentioned above — nothing exists for these yet.
-  See [`../docs/sdp-integration-plan.md`](../docs/sdp-integration-plan.md)
-  (issue #4) for the decided integration shape and its prerequisites.
+See [`../docs/sdp-integration-plan.md`](../docs/sdp-integration-plan.md)
+(issue #4) for the decided integration shape and its prerequisites.
 - SMS to the cooperative lead (members only today, see "Member SMS
-  notifications"), per-member SMS language (one deployment-wide
-  `SMS_LOCALE` today), and a live-key verification of the Termii path.
+notifications"), per-member SMS language (one deployment-wide
+`SMS_LOCALE` today), and a live-key verification of the Termii path.
 - Buyer KYB is anchor-SEP-12 only. The rest of the PRD's Tier 2 buyer
-  checks (CAC, principal officers, sanctions screening on every
-  transaction above a threshold) are not built here.
+checks (CAC, principal officers, sanctions screening on every
+transaction above a threshold) are not built here.
 - Auth/sessions for the frontends — out of scope for MVP per PRD, but the
-  data model shouldn't assume a single user (see `TASKS.md`). The model is
-  now decided on paper in
-  [`../docs/identity-session-model.md`](../docs/identity-session-model.md)
-  (issue #5); it is not implemented.
+data model shouldn't assume a single user (see `TASKS.md`). The model is
+now decided on paper in
+[`../docs/identity-session-model.md`](../docs/identity-session-model.md)
+(issue #5); it is not implemented.
 - No endpoint refreshes the Postgres cache for a contract nobody has
-  called `GET /commitments/:contractId` on recently — there's no
-  background poller yet, so the list view can go stale for commitments no
-  one has viewed. Acceptable for now, worth revisiting once there's real
-  usage. The reputation consequences above inherit the exact same gap,
-  for the exact same reason. Revisited 18 Oct 2026 (#186) and kept as-is;
-  see `../docs/audits/2026-10-18-commitments-cache-refresh-revisit.md`
-  for the evidence, revisit triggers, and the pre-scoped smallest version
-  of the job.
+called `GET /commitments/:contractId` on recently — there's no
+background poller yet, so the list view can go stale for commitments no
+one has viewed. Acceptable for now, worth revisiting once there's real
+usage. The reputation consequences above inherit the exact same gap,
+for the exact same reason. Revisited 18 Oct 2026 (#186) and kept as-is;
+see `../docs/audits/2026-10-18-commitments-cache-refresh-revisit.md`
+for the evidence, revisit triggers, and the pre-scoped smallest version
+of the job.
 - The appeals process behind reputation's bar: the contact
-  (`samuelojetunde898@gmail.com`) is documented on `site/roles.html`;
-  there's no inbox automation or reinstatement workflow here yet,
-  deliberately — matches this project's bias against over-building ahead
-  of real usage.
+(``) is documented on `site/roles.html`;
+there's no inbox automation or reinstatement workflow here yet,
+deliberately — matches this project's bias against over-building ahead
+of real usage.
 See `../TASKS.md` for the full, current backlog and `../HANDOFF.md` for
 project-wide state.

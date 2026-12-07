@@ -24,7 +24,7 @@ file in the same change.
 sequenceDiagram
     autonumber
     actor P as Proposer — buyer OR cooperative (wallet)
-    participant API as HarvestLock API (Fastify)
+    participant API as stellar-setts-HarvestLock API (Fastify)
     participant DB as Postgres (pending_multisig_proposals)
     participant RPC as Stellar RPC / escrow contract
     actor O as Other party — cooperative OR buyer (wallet)

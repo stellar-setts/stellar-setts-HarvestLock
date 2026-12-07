@@ -1,6 +1,6 @@
 # Manual Freighter QA Runbook: Warehouse-App Dispute Lifecycle (#65, #66, #67, #68)
 
-> End-to-end manual QA runbook, codebase inspection, Freighter popup review, rejection behavior analysis, and post-action ledger reconciliation for the complete dispute lifecycle in `warehouse-app` (`Agrisettle/HarvestLock`).
+> End-to-end manual QA runbook, codebase inspection, Freighter popup review, rejection behavior analysis, and post-action ledger reconciliation for the complete dispute lifecycle in `warehouse-app` (`stellar-setts/stellar-setts-HarvestLock`).
 
 ---
 

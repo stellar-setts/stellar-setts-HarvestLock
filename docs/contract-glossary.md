@@ -1,6 +1,6 @@
 # Contract glossary — every `Status` and `Error`, in plain English
 
-For a non-engineer reviewer: what each value coming out of the HarvestLock
+For a non-engineer reviewer: what each value coming out of the stellar-setts-HarvestLock
 escrow contract means, without needing to read Rust. Two enums are covered —
 `Status` (the commitment's current state) and `Error` (why a rejected action
 was rejected).

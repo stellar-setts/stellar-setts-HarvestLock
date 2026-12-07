@@ -71,7 +71,7 @@ stellar keys generate incoming-buyer --network testnet --fund
 # curl -s "https://friendbot.stellar.org/?addr=<G...>" if generating addresses another way
 ```
 
-In Freighter: Settings → Network → **Test Net**, then import the secret keys with labels `HarvestLock Buyer`, `HarvestLock Coop`, `HarvestLock Incoming Buyer`.
+In Freighter: Settings → Network → **Test Net**, then import the secret keys with labels `stellar-setts-HarvestLock Buyer`, `stellar-setts-HarvestLock Coop`, `stellar-setts-HarvestLock Incoming Buyer`.
 
 ## 5. Environment
 

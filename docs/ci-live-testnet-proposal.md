@@ -107,14 +107,14 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_PASSWORD: harvestlock
-          POSTGRES_DB: harvestlock
+          POSTGRES_PASSWORD: stellar-setts-HarvestLock
+          POSTGRES_DB: stellar-setts-HarvestLock
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 10s
           --health-timeout 5s --health-retries 5
     env:
-      DATABASE_URL: postgres://postgres:harvestlock@localhost:5432/harvestlock
+      DATABASE_URL: postgres://postgres:stellar-setts-HarvestLock@localhost:stellar-setts/stellar-setts-HarvestLock
       STELLAR_RPC_URL: https://soroban-testnet.stellar.org
       STELLAR_NETWORK_PASSPHRASE: "Test SDF Network ; September 2015"
       # Public on-chain data, kept as a repo *variable* (not a secret) so a

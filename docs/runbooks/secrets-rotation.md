@@ -1,6 +1,6 @@
 # Runbook: Secrets Rotation (DEPLOYER_SECRET_KEY, API keys)
 
-Use this when a HarvestLock secret needs to be rotated: a compromise is suspected, a team member with access leaves, or it's time for scheduled rotation.
+Use this when a stellar-setts-HarvestLock secret needs to be rotated: a compromise is suspected, a team member with access leaves, or it's time for scheduled rotation.
 
 The secret that matters most is `DEPLOYER_SECRET_KEY` — the Stellar/Soroban account secret key that pays network fees for deploying new commitment contracts. Other secrets include `DATABASE_URL` (Neon Postgres connection string) and any future API keys added as Render environment variables.
 

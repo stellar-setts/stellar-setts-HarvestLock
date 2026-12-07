@@ -11,7 +11,7 @@ function formatGradeLabel(index: number, bps: number): string {
  * against it — this contract doesn't arbitrate a grade/quantity dispute,
  * that's the warehouse operator's own appeals process (PRD's edge-case
  * table), which is why the confirmation copy below says so plainly rather
- * than implying HarvestLock could undo or referee it later.
+ * than implying stellar-setts-HarvestLock could undo or referee it later.
  */
 /*
  * Loading/error/empty states (UX audit, #183):
@@ -64,7 +64,7 @@ export function ConfirmDeliveryForm({
       <h2 id="confirm-delivery-heading">Confirm delivery</h2>
       <p>
         Attest what actually arrived, against the {contractedQuantity}-unit contracted quantity. This can't be
-        corrected afterward — a grade or quantity dispute is your own appeals process, not HarvestLock's.
+        corrected afterward — a grade or quantity dispute is your own appeals process, not stellar-setts-HarvestLock's.
       </p>
 
       <label htmlFor="delivered-quantity">Delivered quantity</label>

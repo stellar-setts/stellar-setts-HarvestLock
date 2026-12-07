@@ -12,7 +12,7 @@ decides the shape of that integration before code lands. Companion:
 
 1. **Deploy SDP as-is, never fork.** This was already settled in PRD §17.1
    and honoured by the spike; it is not reopened here. Go stays out of this
-   codebase; HarvestLock calls SDP's HTTP API from TypeScript.
+   codebase; stellar-setts-HarvestLock calls SDP's HTTP API from TypeScript.
 2. **Manual trigger first, automatic later.** The first real payout is
    triggered explicitly, per commitment, after settlement and after the
    cooperative has elected the member split. Do not silently pay members on
@@ -22,7 +22,7 @@ decides the shape of that integration before code lands. Companion:
    gated on a real pilot run.
 3. **Farmers are still SMS-only.** No farmer app. The embedded-wallet
    WebAuthn ceremony needed by one roadmap proof is an opted-in test
-   recipient's ceremony, not evidence that HarvestLock is about to ship an
+   recipient's ceremony, not evidence that stellar-setts-HarvestLock is about to ship an
    app to seasonal users. Whether direct member wallets are the pilot's
    payout channel at all is an open counterparty question (§6).
 
@@ -54,7 +54,7 @@ at contract-deploy time (`contract already exists`) and SDP did not auto-retry
 — the wiring must generate a fresh key per receiver and monitor `FAILED`
 wallets.
 
-## 3. Where HarvestLock attaches today
+## 3. Where stellar-setts-HarvestLock attaches today
 
 - **Allocation ledger**: `POST /commitments/:contractId/tx/set-allocation`
   stages `{ phoneNumber, shareBps }`; `api/src/db/allocationMembers.ts`
@@ -93,7 +93,7 @@ moment of execution, through one audited accessor.
   exercised; no generic HTTP escape hatch.
 - `api/src/sdp/payouts.ts` — turn a cooperative-elected split into SDP rows,
   enforce idempotency, own the state machine (`DRAFT → READY → STARTED →
-  COMPLETED` plus HarvestLock's `FAILED`/`RECONCILING` states), and record
+  COMPLETED` plus stellar-setts-HarvestLock's `FAILED`/`RECONCILING` states), and record
   per-member transaction hashes from `/receivers`.
 - `api/src/db/migrations/008_sdp_payouts.sql` — a `sdp_payout_batches`
   table (contract, settlement tx hash, elected split, SDP disbursement id,
@@ -156,9 +156,9 @@ payments — price member-sized payouts accordingly.
    `PHONE_NUMBER_AND_WALLET_ADDRESS` disbursement variant. For members
    without one, use embedded wallets (`PHONE_NUMBER`): SDP sends the
    invitation SMS, the member's wallet SDK performs a real WebAuthn
-   ceremony, and HarvestLock receives `token`/`public_key`/`credential_id`
+   ceremony, and stellar-setts-HarvestLock receives `token`/`public_key`/`credential_id`
    via SDP's own flow. One fresh P-256 key per receiver — see the spike's
-   collision failure. HarvestLock never sees or stores a private key.
+   collision failure. stellar-setts-HarvestLock never sees or stores a private key.
 4. **Create and start the disbursement** through `api/src/sdp/client.ts`,
    with `external_id` set to the allocation/member id (the replay anchor).
    Upload CSV instructions; `STARTED`.
@@ -181,7 +181,7 @@ payments — price member-sized payouts accordingly.
   member distribution off-chain) and defer member wallets entirely?
 - Is SDP's SEP-24 "receiver brings a wallet" path preferable for this
   cooperative? The spike did not exercise it.
-- Who owns TIRM screening access — HarvestLock directly, or a licensed
+- Who owns TIRM screening access — stellar-setts-HarvestLock directly, or a licensed
   partner (PRD Open Question 12)? This gates step 5 above and is currently
   assigned to the mainnet tranche in `ROADMAP.md`; it should be revisited
   before any real disbursement, testnet or not.
@@ -195,7 +195,7 @@ payments — price member-sized payouts accordingly.
       Termii (no `DRY_RUN`, no reserved example number).
 - [ ] One real browser WebAuthn ceremony producing a fresh passkey per
       receiver.
-- [ ] One split payout from HarvestLock's side — two members, real amounts,
+- [ ] One split payout from stellar-setts-HarvestLock's side — two members, real amounts,
       transaction hashes recorded in `sdp_payouts` and shown in the
       cooperative's view.
 - [ ] TIRM screening (or the documented contracted equivalent) completed

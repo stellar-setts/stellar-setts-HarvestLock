@@ -1,6 +1,6 @@
 # Runbook: API or Postgres Unreachable
 
-Use this when a HarvestLock API request times out, returns `5xx`, or the API
+Use this when a stellar-setts-HarvestLock API request times out, returns `5xx`, or the API
 health check reports a database problem. The hosted API runs on Render and its
 Postgres database is an external Neon project; both are needed for normal
 operation.

@@ -1,6 +1,6 @@
 # Security Policy
 
-HarvestLock is pre-pilot software: no real funds, no real cooperative or
+stellar-setts-HarvestLock is pre-pilot software: no real funds, no real cooperative or
 buyer has used it yet (see the Status section in [`README.md`](./README.md)).
 That doesn't lower the bar for how a vulnerability report gets handled —
 if anything it's the best time to find and fix one, before there's

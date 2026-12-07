@@ -1,31 +1,24 @@
 # coop-pwa
-
-HarvestLock's cooperative-facing dashboard. React + Vite + TypeScript.
+stellar-setts-HarvestLock's cooperative-facing dashboard. React + Vite + TypeScript.
 Look up a commitment by contract ID, or pick one from the cached list, see
 its status and advance-tranche claim windows straight from chain, and —
 if a connected wallet matches the commitment's cooperative — claim an open
 advance tranche, with the app shell installable and loadable offline and
 a queue for claims that can't reach the network (see below). No auth yet
 — deliberately deferred, see below.
-
 Note what this app is *not*, even once it's further along: individual
 farmers never get an app. They get SMS (and eventually USSD) only — PRD
 §13 (P3) and §16.1 (shared handsets) both rule out an app for that user.
 This dashboard is for cooperative staff, not farmers.
-
 ## Setup
-
 ```
 npm install
-cp .env.example .env   # only needed if the API isn't on localhost:3000
+cp .env.example .env # only needed if the API isn't on localhost:3000
 npm run dev
 ```
-
 Needs `api/` running (`cd ../api && npm run dev`) and reachable at
 `VITE_API_URL` (defaults to `http://localhost:3000`).
-
 ## What's real vs. deferred
-
 **Real**: the whole read path. `GET /commitments` (cached list) and
 `GET /commitments/:contractId` (live chain read) from the API, rendered
 as a list + detail view. Verified in a real browser (Playwright, used
@@ -34,7 +27,6 @@ against the live API and live testnet data on 1 Sept 2026: a real cached
 commitment rendered in the list, clicking it loaded live on-chain data
 (buyer/cooperative/warehouse addresses, tranche bps, claim deadlines,
 claimed/expired state) with zero console errors.
-
 **A real bug that check caught**: the API had no CORS headers, so the
 browser silently blocked every cross-origin fetch — invisible to `curl`
 (which doesn't enforce CORS), only visible from an actual browser. Fixed
@@ -42,7 +34,6 @@ by adding `@fastify/cors` to `api/src/server.ts` (`origin: true` —
 appropriate for now since there's no auth to protect; revisit if that
 changes). This is exactly why "start the dev server and check it in a
 browser" matters more than typecheck/build passing.
-
 **Automated tests** (`npm test`, vitest + Testing Library, added 1 Sept
 2026): `StatusBadge`, `CommitmentDetail`'s formatting logic (bps-to-
 percentage, the deadline-0 special case, claim state), and `App`'s
@@ -57,7 +48,6 @@ cleanup between tests needs vitest's global test APIs, which this
 project doesn't use — needs an explicit `afterEach(cleanup)` instead
 (`src/test-setup.ts`), found via a genuinely confusing failure (a count
 assertion off by exactly 2x) before it was added.
-
 **Claim-advance write action** (`src/wallet.ts`, `src/App.tsx`, added 2 Sept
 2026): the app's first write. Build → Freighter signs → submit → refresh,
 same shape every write in this project follows, now running client-side.
@@ -70,21 +60,19 @@ in this session: signing against a real, installed Freighter extension —
 this sandboxed environment has no way to install and drive a real browser
 extension with a real funded account. A genuinely real finding *did* come
 from a real browser, though: with no Freighter extension present at all
-(the exact case a first-time visitor hits), `requestAccess()` neither
+(the exact case a first-time visitor hits), `requestAccess` neither
 resolves nor rejects, it hangs forever — fixed with a timeout wrapper
 around every Freighter call, see `wallet.ts`. Manual QA with a real
 Freighter install is still a real gap before calling this fully proven.
-
 The claim flow now follows a `202 PENDING` submit through
 `GET /transactions/:hash` before refreshing chain state (`src/api.ts`), and
 the offline queue is only used for failures before a successful submit.
 QA write-ups and the remaining real-extension checklist are in
 `docs/qa/issue-52-claim-advance-1.md` and
 `docs/qa/issue-53-claim-advance-2.md`.
-
 **Cancel this commitment** (`src/components/CancelSection.tsx`, added
 2 Sept 2026, later same day): the staged multi-party propose/sign/finalize
-UX for `cancel()` — see `api/HANDOFF.md`. Either party (buyer or
+UX for `cancel` — see `api/HANDOFF.md`. Either party (buyer or
 cooperative) can propose; if the *other* party is connected, they see
 "approve cancellation," which signs their own Soroban auth entry via
 Freighter's `signAuthEntry` (a new `wallet.ts` export, distinct from
@@ -105,10 +93,9 @@ the claim-advance action above: no real, installed Freighter extension
 exists in this environment, so `signAuthEntry`'s actual on-extension
 behavior hasn't been manually verified — the API side of this flow *has*
 been verified live end to end (see `api/HANDOFF.md`).
-
 **Propose reassignment** (`src/components/ReassignBuyerSection.tsx`,
 added 3 Sept 2026): the same staged propose/sign/finalize shape as
-`CancelSection.tsx`, for `reassign_buyer()` — see `api/HANDOFF.md`. Two
+`CancelSection.tsx`, for `reassign_buyer` — see `api/HANDOFF.md`. Two
 real differences: only the commitment's *current* buyer may propose (the
 API rejects anyone else with 403, per PRD §4.8), so this app — where the
 cooperative is the connected party, never the buyer — only ever sees the
@@ -121,7 +108,6 @@ a page reload, an acknowledged gap. Identical to `buyer-app`'s copy of
 this component — same small-duplication call as `CancelSection.tsx`'s.
 7 new component tests, same conventions as `CancelSection.test.tsx`'s.
 Same Freighter-extension honesty note as the action above applies.
-
 **Allocation ledger** (`src/components/AllocationLedgerSection.tsx`,
 added 4 Oct 2026): closes the one gap `api/HANDOFF.md`'s "next steps"
 flagged as API-complete but frontend-missing (item 9) — PRD §4.8/§16.1's
@@ -145,7 +131,6 @@ what's verified here, not a live Freighter extension (same honesty note
 as the sections above) — the underlying `set_allocation` call itself was
 already live-verified end to end at the API layer (`api/HANDOFF.md`'s
 Deployment 7 entry).
-
 **Offline-tolerant queue** (`src/offlineQueue.ts`, `src/components/OfflineQueueBanner.tsx`,
 added 4 Sept 2026): PRD §7/§16.3's "connectivity loss at depot" edge case.
 The app shell itself is now installable and precached (`vite-plugin-pwa`,
@@ -172,13 +157,10 @@ rather than retrying forever. 5 new tests against a real (in-memory)
 IndexedDB via `fake-indexeddb`, plus 2 new `App.test.tsx` scenarios
 (queues on a network failure, then a successful retry clears it) —
 same fetch-mocking conventions as every other write action here.
-
 **Deferred, per `TASKS.md`**:
 - Phone-based auth (PRD §4.6) — needs the API's identity/session model decided first. Freighter is a stand-in, not this.
 - Allocation-ledger / per-member display — the API side is done (`api/HANDOFF.md`), nothing built for this frontend yet.
-
 ## A real testnet flakiness observed, not a bug — now handled
-
 During testing, one `GET /commitments/:contractId` call failed with a
 500 (`Account not found: G...` from the Stellar RPC) on an account that
 had just transacted successfully seconds earlier — a transient Soroban
@@ -187,9 +169,7 @@ succeeded normally. `api/`'s `simulateRead` now retries transient
 failures automatically (`src/stellar/retry.ts`, added after a second,
 different occurrence made this stop being speculative) — see
 `api/HANDOFF.md`.
-
 ## Accessibility assertions in component tests
-
 `src/a11y.ts` exports `expectNoA11yViolations(container)`, which runs
 axe-core against a rendered component. To cover a new component, take the
 `container` from the existing `render(...)` in its test and end the test

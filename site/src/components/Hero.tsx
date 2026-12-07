@@ -19,7 +19,7 @@ export function Hero() {
           Settle on delivery —<em> never on anyone&rsquo;s word.</em>
         </h1>
         <p className="lede hero-lede">
-          HarvestLock is escrow infrastructure for agricultural forward
+          stellar-setts-HarvestLock is escrow infrastructure for agricultural forward
           contracts. A buyer&rsquo;s deposit sits in a neutral Soroban contract
           and releases only against an independent warehouse operator&rsquo;s
           grading receipt — not a claim from either side.
@@ -37,7 +37,7 @@ export function Hero() {
           </a>
           <a
             className="btn btn-ghost"
-            href="https://github.com/Agrisettle/HarvestLock/blob/main/docs/PRD.md"
+            href="https://github.com/stellar-setts/stellar-setts-HarvestLock/blob/main/docs/PRD.md"
             target="_blank"
             rel="noreferrer noopener"
             aria-label="Read the architecture in the Product Requirements Document (PRD) on GitHub (opens in a new tab)"

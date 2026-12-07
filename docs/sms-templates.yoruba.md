@@ -13,12 +13,12 @@ starting point for testing with a Yoruba-speaking cooperative.
 
 | Event key | Yoruba template | Chars | SMS segments |
 | --- | --- | ---: | ---: |
-| `advance_released` | HarvestLock: A ti san owó ìṣáájú rẹ. Kàn sí ẹgbẹ́ alájọṣepọ̀ rẹ láti gbà á. | 75 | 2 |
-| `checkpoint_marked` | HarvestLock: A ti fọwọ́ sí àyẹ̀wò ilé ìpamọ́ ọjà. Ìpele owó ìṣáájú rẹ tó kàn ti ṣí. | 83 | 2 |
-| `delivery_confirmed` | HarvestLock: A ti fọwọ́ sí ìfijíṣẹ́ ẹyọ {quantity}. A ń ṣètò ìsanwó ìkẹyìn. | 75 | 2 |
-| `dispute_flagged` | HarvestLock: A ti gbé àríyànjiyàn dìde. Gbogbo ìgbésẹ̀ dúró títí a ó fi yanjú rẹ̀. | 82 | 2 |
-| `dispute_resolved` | HarvestLock: A ti yanjú àríyànjiyàn náà. Iṣẹ́ ti padà bọ̀ sípò. | 63 | 1 |
-| `settlement_complete` | HarvestLock: Ìsanwó ìkẹyìn ti parí. A ti fi owó ránṣẹ́ sí ẹgbẹ́ alájọṣepọ̀ rẹ. | 78 | 2 |
+| `advance_released` | stellar-setts-HarvestLock: A ti san owó ìṣáájú rẹ. Kàn sí ẹgbẹ́ alájọṣepọ̀ rẹ láti gbà á. | 75 | 2 |
+| `checkpoint_marked` | stellar-setts-HarvestLock: A ti fọwọ́ sí àyẹ̀wò ilé ìpamọ́ ọjà. Ìpele owó ìṣáájú rẹ tó kàn ti ṣí. | 83 | 2 |
+| `delivery_confirmed` | stellar-setts-HarvestLock: A ti fọwọ́ sí ìfijíṣẹ́ ẹyọ {quantity}. A ń ṣètò ìsanwó ìkẹyìn. | 75 | 2 |
+| `dispute_flagged` | stellar-setts-HarvestLock: A ti gbé àríyànjiyàn dìde. Gbogbo ìgbésẹ̀ dúró títí a ó fi yanjú rẹ̀. | 82 | 2 |
+| `dispute_resolved` | stellar-setts-HarvestLock: A ti yanjú àríyànjiyàn náà. Iṣẹ́ ti padà bọ̀ sípò. | 63 | 1 |
+| `settlement_complete` | stellar-setts-HarvestLock: Ìsanwó ìkẹyìn ti parí. A ti fi owó ránṣẹ́ sí ẹgbẹ́ alájọṣepọ̀ rẹ. | 78 | 2 |
 
 **Chars** is the length in Unicode characters after NFC normalisation (the
 form a gateway receives). Some tone-marked letters, such as `ẹ́` and `ọ̀`,

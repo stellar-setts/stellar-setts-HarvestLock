@@ -14,12 +14,12 @@ starting point for testing with a Hausa-speaking cooperative.
 
 | Event key | Hausa template | Chars | SMS segments |
 | --- | --- | ---: | ---: |
-| `advance_released` | HarvestLock: An saki kuɗin gabanku. Ku tuntuɓi ƙungiyarku ta haɗin gwiwa don karɓa. | 83 | 2 |
-| `checkpoint_marked` | HarvestLock: An tabbatar da binciken rumbun ajiya. Mataki na gaba na kuɗin gabanku ya buɗe. | 91 | 2 |
-| `delivery_confirmed` | HarvestLock: An tabbatar da isar da kaya guda {quantity}. Ana shirya biyan ƙarshe. | 82 | 2 |
-| `dispute_flagged` | HarvestLock: An tayar da takaddama. An dakatar da ayyuka har sai an warware ta. | 79 | 1 |
-| `dispute_resolved` | HarvestLock: An warware takaddamar. Ayyuka sun ci gaba kamar yadda aka saba. | 76 | 1 |
-| `settlement_complete` | HarvestLock: An kammala biyan ƙarshe. An tura kuɗin zuwa ƙungiyarku ta haɗin gwiwa. | 83 | 2 |
+| `advance_released` | stellar-setts-HarvestLock: An saki kuɗin gabanku. Ku tuntuɓi ƙungiyarku ta haɗin gwiwa don karɓa. | 83 | 2 |
+| `checkpoint_marked` | stellar-setts-HarvestLock: An tabbatar da binciken rumbun ajiya. Mataki na gaba na kuɗin gabanku ya buɗe. | 91 | 2 |
+| `delivery_confirmed` | stellar-setts-HarvestLock: An tabbatar da isar da kaya guda {quantity}. Ana shirya biyan ƙarshe. | 82 | 2 |
+| `dispute_flagged` | stellar-setts-HarvestLock: An tayar da takaddama. An dakatar da ayyuka har sai an warware ta. | 79 | 1 |
+| `dispute_resolved` | stellar-setts-HarvestLock: An warware takaddamar. Ayyuka sun ci gaba kamar yadda aka saba. | 76 | 1 |
+| `settlement_complete` | stellar-setts-HarvestLock: An kammala biyan ƙarshe. An tura kuɗin zuwa ƙungiyarku ta haɗin gwiwa. | 83 | 2 |
 
 **Chars** is the length in Unicode characters after NFC normalisation (the
 form a gateway receives). Counts for `delivery_confirmed` include the literal

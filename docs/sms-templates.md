@@ -6,7 +6,7 @@
 > `api/test/notifications.test.ts` fails if the two drift apart, so edit the copy here first, then
 > mirror it there. The same applies to the Yoruba, Hausa and Igbo files.
 
-HarvestLock is SMS-first for farmers: PRD §6/§13 require a message without an
+stellar-setts-HarvestLock is SMS-first for farmers: PRD §6/§13 require a message without an
 app install, and the mainnet/UX tranche adds Yoruba, Hausa, and Igbo copies.
 This file is the English baseline. Every message is under 140 characters, uses
 plain language, and names the actor the farmer can contact (their cooperative)
@@ -34,12 +34,12 @@ status, so an SMS consumer must key off the event/action, not the status name.
 
 | Event key | English template | Chars |
 | --- | --- | ---: |
-| `advance_released` | HarvestLock: Your advance has been released. Contact your cooperative to collect it. | 84 |
-| `checkpoint_marked` | HarvestLock: Warehouse checkpoint confirmed. Your next advance stage is now open. | 81 |
-| `delivery_confirmed` | HarvestLock: Delivery confirmed for {quantity} units. Settlement is being prepared. | 83 |
-| `dispute_flagged` | HarvestLock: A dispute has been flagged. Actions are paused until it is resolved. | 81 |
-| `dispute_resolved` | HarvestLock: The dispute has been resolved. Normal processing has resumed. | 74 |
-| `settlement_complete` | HarvestLock: Settlement is complete. Funds have been sent to your cooperative. | 78 |
+| `advance_released` | stellar-setts-HarvestLock: Your advance has been released. Contact your cooperative to collect it. | 84 |
+| `checkpoint_marked` | stellar-setts-HarvestLock: Warehouse checkpoint confirmed. Your next advance stage is now open. | 81 |
+| `delivery_confirmed` | stellar-setts-HarvestLock: Delivery confirmed for {quantity} units. Settlement is being prepared. | 83 |
+| `dispute_flagged` | stellar-setts-HarvestLock: A dispute has been flagged. Actions are paused until it is resolved. | 81 |
+| `dispute_resolved` | stellar-setts-HarvestLock: The dispute has been resolved. Normal processing has resumed. | 74 |
+| `settlement_complete` | stellar-setts-HarvestLock: Settlement is complete. Funds have been sent to your cooperative. | 78 |
 
 ### Placeholders
 
@@ -51,7 +51,7 @@ status, so an SMS consumer must key off the event/action, not the status name.
 
 - Send one message per transition; do not re-send on retries after the gateway
   accepts the message.
-- Keep the `HarvestLock:` prefix so the sender is recognisable without a
+- Keep the `stellar-setts-HarvestLock:` prefix so the sender is recognisable without a
   contact card.
 - Do not include wallet addresses, transaction hashes, or private keys.
 - Respect the 140-character budget above when editing. A longer message should

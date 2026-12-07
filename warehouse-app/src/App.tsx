@@ -112,7 +112,7 @@ export default function App() {
         Skip to content
       </a>
       <header className="app-header">
-        <h1>HarvestLock — Warehouse Operator</h1>
+        <h1>stellar-setts-HarvestLock — Warehouse Operator</h1>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <span className="tag">attestations · testnet</span>
           {walletAddress ? (

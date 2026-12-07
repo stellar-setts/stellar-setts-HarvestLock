@@ -27,7 +27,7 @@ describe("Hero keyboard navigation (Issue #103)", () => {
 
     expect(prdLink).toHaveAttribute(
       "href",
-      "https://github.com/Agrisettle/HarvestLock/blob/main/docs/PRD.md"
+      "https://github.com/stellar-setts/stellar-setts-HarvestLock/blob/main/docs/PRD.md"
     );
     expect(prdLink).toHaveAttribute("target", "_blank");
     expect(prdLink).toHaveAttribute("rel", "noreferrer noopener");

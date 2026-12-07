@@ -2,7 +2,7 @@
 
 ## Scope and method
 
-Target: <https://agrisettle.github.io/HarvestLock/> (the deployed GitHub Pages
+Target: <https://stellar-setts/stellar-setts-HarvestLock/> (the deployed GitHub Pages
 preview assembled by `gh-pages-build.sh`, not the separate `site/` app).
 
 The page returned HTTP 200. Its HTML response was 36,259 bytes and included

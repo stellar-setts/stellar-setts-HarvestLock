@@ -34,7 +34,7 @@ those change, update this file in the same change.
 sequenceDiagram
     autonumber
     actor F as Flagger — buyer, cooperative OR warehouse operator (wallet)
-    participant API as HarvestLock API (Fastify)
+    participant API as stellar-setts-HarvestLock API (Fastify)
     participant DB as Postgres (pending_multisig_proposals)
     participant RPC as Stellar RPC / escrow contract
     actor P as Resolve proposer — any one of the three parties (wallet)

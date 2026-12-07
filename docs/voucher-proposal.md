@@ -12,7 +12,7 @@
 |---|---|
 | What is a voucher, technically? | An **off-chain, closed-loop input credit** recorded in the API's Postgres, worth a fixed amount of the commitment's settlement token, redeemable only for farm inputs at a registered supplier, through a single-use code sent by SMS. It is **not** an on-chain asset. The funds behind it are the advance tranche the cooperative has already claimed. |
 | When is it issued? | When a **tranche advance is claimed** (`advance1_claimed` / `advance2_claimed` becomes true), not at settlement. That is where the PRD puts vouchers (§4.8 "Voucher-preferred", OQ 08 "vouchers or capped cash"). |
-| Who issues it? | The cooperative chooses the voucher/cash split. The API issues the voucher records automatically when it sees the claim on chain. HarvestLock never holds or moves the money. |
+| Who issues it? | The cooperative chooses the voucher/cash split. The API issues the voucher records automatically when it sees the claim on chain. stellar-setts-HarvestLock never holds or moves the money. |
 | Per member or per cooperative? | **Per member** when an allocation ledger exists (each member's voucher is sized by their `share_bps`). If there is no ledger, one cooperative-level voucher. |
 | Who redeems it? | The **member** presents the code at a **registered input supplier**. |
 | Who confirms redemption? | **The supplier**, through a minimal supplier-facing surface. The redemption counts as complete only when the cooperative-signed payment to the supplier lands on chain, and the member gets an SMS receipt. The warehouse operator does not confirm redemptions, and neither does the cooperative on its own (§5 explains why). |
@@ -32,7 +32,7 @@ Issue #6 describes vouchers as "an alternative to cash for farmer-level payouts,
 - **Open Question 08:** *"Is there a vetted input supplier who will accept vouchers, or does v1 default to **capped cash**?"* The "cash" in the success metric "Voucher versus cash split" is this capped **cash advance**. It is not the SDP settlement payout.
 - **Users table:** the input supplier's only role is *"Voucher redemption."*
 
-The reasoning holds together. Before harvest, a farmer needs **inputs** (seed, fertiliser, crop protection). An advance paid as input credit cannot be diverted into cash as easily, which is the anti-abscond argument. It also keeps the advance looking like a purchase of inputs rather than a loan (PRD §4.5, OQ 04(b)). After settlement the harvest has been sold and the farmer is owed money. Paying that in vouchers would be a much harder product and regulatory sell, and at Rung 1 HarvestLock has no member-level settlement flow to attach a voucher to.
+The reasoning holds together. Before harvest, a farmer needs **inputs** (seed, fertiliser, crop protection). An advance paid as input credit cannot be diverted into cash as easily, which is the anti-abscond argument. It also keeps the advance looking like a purchase of inputs rather than a loan (PRD §4.5, OQ 04(b)). After settlement the harvest has been sold and the farmer is owed money. Paying that in vouchers would be a much harder product and regulatory sell, and at Rung 1 stellar-setts-HarvestLock has no member-level settlement flow to attach a voucher to.
 
 **This proposal follows the PRD.** Settlement-time vouchers are covered in §8 as a later option. If maintainers actually intend the #6 framing (a choice at payout time), §8 says what changes. Most of the data model carries over.
 
@@ -81,7 +81,7 @@ The PRD says "voucher-preferred," not "voucher-only," and OQ 08 makes cash the f
 The PRD calls the advance non-recoverable, and once it is claimed the escrow has no way to take it back. So expiry is a **policy deadline**, not a chain constraint:
 
 - Proposed default: `expires_at = delivery_deadline`. Inputs bought after the delivery deadline cannot help that season's crop.
-- On expiry, unredeemed value **stays in the cooperative's wallet**, because that is where it already is. The voucher moves to `expired` and keeps its unredeemed balance on record. **That record is the anti-abscond signal:** a cooperative that claimed a voucher-elected advance and never redeemed it leaves a visible, member-attributable gap. HarvestLock can surface it, feed it into the cooperative's standing (as `standing_events` already does for forfeiture), and act on it at the next season's re-verification. This is as far as a layered design can go. The spike's §3 explains why only an escrow change (Option 4) could actually prevent it.
+- On expiry, unredeemed value **stays in the cooperative's wallet**, because that is where it already is. The voucher moves to `expired` and keeps its unredeemed balance on record. **That record is the anti-abscond signal:** a cooperative that claimed a voucher-elected advance and never redeemed it leaves a visible, member-attributable gap. stellar-setts-HarvestLock can surface it, feed it into the cooperative's standing (as `standing_events` already does for forfeiture), and act on it at the next season's re-verification. This is as far as a layered design can go. The spike's §3 explains why only an escrow change (Option 4) could actually prevent it.
 - A later `Cancelled` / `Defaulted` / `Disputed` status **does not void** issued vouchers. The advance was non-recoverable and was already claimed.
 
 ---
@@ -120,7 +120,7 @@ There is no ledger change, no contract change, and no reason to delay #2 (or reo
 
 1. **Verify.** The supplier enters the member's code and the invoice amount. The API checks the code's HMAC, the status (`issued` / `partially_redeemed`), the remaining balance, `expires_at`, and that the supplier is `active`. It **re-reads the commitment from chain** before going further, because a wrongly honoured voucher is a real money bug and the cache can be stale.
 2. **Hold.** The API reserves the amount (`voucher_redemptions.status = 'pending_payment'`, decremented under `SELECT … FOR UPDATE`) so the same balance cannot be spent twice at the same time.
-3. **Pay.** The API builds an **unsigned** token payment, cooperative wallet → supplier's registered address, for the redemption amount, and makes it available to the cooperative in `coop-pwa` (a "voucher payments to sign" list). The cooperative signs it using the same build → sign → submit flow every other write uses. HarvestLock never holds a key. The PRD's two-signer cooperative wallet (#3) is the second factor here.
+3. **Pay.** The API builds an **unsigned** token payment, cooperative wallet → supplier's registered address, for the redemption amount, and makes it available to the cooperative in `coop-pwa` (a "voucher payments to sign" list). The cooperative signs it using the same build → sign → submit flow every other write uses. stellar-setts-HarvestLock never holds a key. The PRD's two-signer cooperative wallet (#3) is the second factor here.
 4. **Release goods.** The supplier releases the goods once the payment shows as confirmed on its view. `POST /transactions/submit` with a new `voucherRedemptionId` side effect marks the redemption `paid`. This side effect is stored in `pending_submissions` so a slow transaction still completes, matching the #405 pattern.
 5. **Receipt.** The member gets an SMS: "₦X of inputs redeemed at Supplier Y, balance ₦Z." A member who did not make that purchase has a channel to object. Objections become disputes recorded against the voucher, not against the escrow.
 6. **Unsigned payments time out.** If the cooperative has not signed after N hours, the hold is released and the redemption is marked `abandoned`. Repeated abandonment is itself a recorded signal, like an expired voucher.
@@ -132,7 +132,7 @@ There is no ledger change, no contract change, and no reason to delay #2 (or reo
 
 **Supplier surface:** v1 has one supplier (pilot scope), so this is **one small page, not a fourth app**: code + amount → verify → wait for payment → done, plus a list of the supplier's own redemptions. It can live in `coop-pwa` behind a supplier role, or as a standalone static page against the API. Maintainers should pick whichever has less overhead. The supplier authenticates as the other parties do today, with a signed message from the Stellar address in its `input_suppliers` row. Suppliers are institutional and KYB-checked, so they can reasonably hold a wallet. Phone-based supplier auth follows whatever #5 decides.
 
-**Supplier onboarding** (`input_suppliers` rows) is a HarvestLock operator action through an admin-only route. This mirrors the PRD's "vetted, contracted": a supplier is added after a contract is signed, not through self-signup.
+**Supplier onboarding** (`input_suppliers` rows) is a stellar-setts-HarvestLock operator action through an admin-only route. This mirrors the PRD's "vetted, contracted": a supplier is added after a contract is signed, not through self-signup.
 
 ---
 
@@ -210,7 +210,7 @@ Routes (names illustrative):
 | `POST /vouchers/redeem/verify` | supplier (signed message) | Code + amount → hold the amount, return a redemption ID and the unsigned payment |
 | `GET /vouchers/redemptions/:id` | supplier, cooperative | Status for the "release goods" step |
 | `POST /transactions/submit` (+ `voucherRedemptionId`) | cooperative | Existing route, plus one new side effect |
-| `POST /admin/input-suppliers` | HarvestLock operator | Supplier onboarding |
+| `POST /admin/input-suppliers` | stellar-setts-HarvestLock operator | Supplier onboarding |
 | `GET /metrics/vouchers` | anyone | Pilot metric (§7) |
 
 Issuance is not a route. It is a side effect of the commitment refresh, placed next to `applyReputationConsequences`. Expiry is checked lazily on read and redemption, and later swept by a scheduled job if one ever exists. That is consistent with the project's current decision not to build pollers ahead of real usage (see `realtime-updates-spike.md`).
@@ -236,7 +236,7 @@ Every input lives in the tables in §6, so the metric is a SQL query, not a sepa
 
 If maintainers do want vouchers as a choice at **settlement payout**:
 
-- At **Rung 1** (the v1 default, PRD §4.9), `settle` pays the cooperative wallet one lump sum, and the allocation ledger records entitlement only. HarvestLock has no per-member payout to replace with a voucher. Any "settlement voucher" would be the cooperative paying members in kind, which HarvestLock can only record, not deliver.
+- At **Rung 1** (the v1 default, PRD §4.9), `settle` pays the cooperative wallet one lump sum, and the allocation ledger records entitlement only. stellar-setts-HarvestLock has no per-member payout to replace with a voucher. Any "settlement voucher" would be the cooperative paying members in kind, which stellar-setts-HarvestLock can only record, not deliver.
 - At **Rung 2** (opt-in direct payment through SDP, #4), a per-member payout does exist. The natural place for a voucher choice is the moment SDP's disbursement batch is built: each member's line is either an SDP cash payment or a voucher row like the ones above, paid to a supplier on redemption. Everything in §2, §5, §6 and §7 carries over. The only change is the issuance trigger (`Settled` + a Rung 2 opt-in instead of `advanceN_claimed`).
 - Recommendation: **do not build this until Rung 2 is real.** The PRD treats moving up the ladder as a *finding*, and the SDP integration that Rung 2 needs (#4) has only reached a partial spike (`sdp-spike.md`). Building it now would mean building ahead of two unanswered questions.
 

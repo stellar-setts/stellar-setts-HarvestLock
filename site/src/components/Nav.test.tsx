@@ -19,7 +19,7 @@ describe("Nav keyboard navigation (Issue #107)", () => {
 
     const [brandLink, howItWorksLink, statusLink, partnersLink, githubLink] = links;
     expect(brandLink).toHaveAttribute("href", "#top");
-    expect(brandLink).toHaveAttribute("aria-label", "HarvestLock homepage");
+    expect(brandLink).toHaveAttribute("aria-label", "stellar-setts-HarvestLock homepage");
 
     expect(howItWorksLink).toHaveAttribute("href", "#how-it-works");
     expect(howItWorksLink).toHaveTextContent("How it works");
@@ -30,7 +30,7 @@ describe("Nav keyboard navigation (Issue #107)", () => {
     expect(partnersLink).toHaveAttribute("href", "#partners");
     expect(partnersLink).toHaveTextContent("Partners");
 
-    expect(githubLink).toHaveAttribute("href", "https://github.com/Agrisettle/HarvestLock");
+    expect(githubLink).toHaveAttribute("href", "https://github.com/stellar-setts/stellar-setts-HarvestLock");
     expect(githubLink).toHaveAttribute("target", "_blank");
     expect(githubLink).toHaveAttribute("rel", "noreferrer noopener");
   });
@@ -46,7 +46,7 @@ describe("Nav color contrast & ARIA labeling (Issue #108)", () => {
   it("provides accessible name and new tab notice on external GitHub link", () => {
     render(<Nav />);
     const githubLink = screen.getByRole("link", {
-      name: /view agrisettle\/harvestlock repository on github \(opens in a new tab\)/i,
+      name: /view agrisettle\/stellar-setts-HarvestLock repository on github \(opens in a new tab\)/i,
     });
     expect(githubLink).toBeInTheDocument();
     expect(githubLink).toHaveAttribute("rel", "noreferrer noopener");
